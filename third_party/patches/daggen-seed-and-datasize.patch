@@ -1,0 +1,125 @@
+diff -ruN daggen/daggen.c daggen-patched/daggen.c
+--- daggen/daggen.c	2026-10-04 18:36:21.444513319 +0530
++++ daggen-patched/daggen.c	2026-10-04 18:39:32.446063294 +0530
+@@ -1,6 +1,8 @@
+ /******************************************************************************
+  * Copyright (c) 2007-2013. F. Suter, S. Hunold.
+  * All rights reserved.
++ * Modified 2026-10-04 for carbon_offloading: added a --seed option and the task
++ * data size as a fifth field of COMPUTATION lines (third_party/patches/).
+  *
+  * This program is free software; you can redistribute it and/or modify it
+  * under the terms of the license (GNU LGPL 2.1) which comes with this package.
+@@ -34,12 +36,15 @@
+   DAG dag;
+   int i;
+ 
+-  srand((unsigned int)getpid() + (unsigned int)time(NULL));
+   /* parse command line options */
+   if (parseOptions(argc, argv) == -1) {
+     printUsage();
+     exit(1);
+   }
++  if (global.seed_given)
++    srand(global.seed);
++  else
++    srand((unsigned int)getpid() + (unsigned int)time(NULL));
+ 
+ 
+   /* putting header */
+diff -ruN daggen/daggen_commons.c daggen-patched/daggen_commons.c
+--- daggen/daggen_commons.c	2026-10-04 18:36:21.444765805 +0530
++++ daggen-patched/daggen_commons.c	2026-10-04 18:39:32.445992661 +0530
+@@ -1,6 +1,8 @@
+ /******************************************************************************
+  * Copyright (c) 2007-2013. F. Suter, S. Hunold.
+  * All rights reserved.
++ * Modified 2026-10-04 for carbon_offloading: added a --seed option and the task
++ * data size as a fifth field of COMPUTATION lines (third_party/patches/).
+  *
+  * This program is free software; you can redistribute it and/or modify it
+  * under the terms of the license (GNU LGPL 2.1) which comes with this package.
+@@ -57,6 +59,7 @@
+   global.regular=0.9;
+   global.n=100;
+   global.dot_output=0;
++  global.seed_given=0;
+ 
+   while (ret_val == 0) {
+ 
+@@ -71,6 +74,7 @@
+         { "regular", 1, 0, 0 }, /* double   */
+         { "jump", 1, 0, 0 }, /* int   */
+         { "dot", 0, 0, 0},
++        { "seed", 1, 0, 0 }, /* unsigned int */
+         { 0, 0, 0, 0 } };
+ 
+     /* getopt_long stores the option index here. */
+@@ -200,6 +204,9 @@
+         }
+         global.jump=jump;
+ 
++      } else if (!strcmp(optname, "seed")) {
++        global.seed = (unsigned int) strtoul(optarg, NULL, 10);
++        global.seed_given = 1;
+       } else if (!strcmp(optname, "dot")) {
+ 
+         dot_flag = 1;
+@@ -366,15 +373,17 @@
+         fprintf(OUTPUT,"%d,",dag->levels[i][j]->transfer_tags[k]);
+       }
+       if (dag->levels[i][j]->nb_children) {
+-        fprintf(OUTPUT,"%d COMPUTATION %.0f %.2f\n",
++        fprintf(OUTPUT,"%d COMPUTATION %.0f %.2f %d\n",
+             dag->levels[i][j]->transfer_tags[k],
+             dag->levels[i][j]->cost,
+-            dag->levels[i][j]->alpha);
++            dag->levels[i][j]->alpha,
++            dag->levels[i][j]->data_size);
+       } else {
+-        fprintf(OUTPUT,"%d COMPUTATION %.0f %.2f\n",
++        fprintf(OUTPUT,"%d COMPUTATION %.0f %.2f %d\n",
+             node_count,
+             dag->levels[i][j]->cost,
+-            dag->levels[i][j]->alpha);
++            dag->levels[i][j]->alpha,
++            dag->levels[i][j]->data_size);
+       }
+       /* do the TRANSFER */
+       for (k=0; k<dag->levels[i][j]->nb_children; k++) {
+@@ -388,11 +397,12 @@
+ 
+   /* Do the last level */
+   for (j=0; j<dag->nb_tasks_per_level[dag->nb_levels-1]; j++) {
+-    fprintf(OUTPUT,"NODE %d %d COMPUTATION %.0f %.2f\n",
++    fprintf(OUTPUT,"NODE %d %d COMPUTATION %.0f %.2f %d\n",
+         dag->levels[dag->nb_levels-1][j]->tag,
+         node_count,
+         dag->levels[dag->nb_levels-1][j]->cost,
+-        dag->levels[dag->nb_levels-1][j]->alpha);
++        dag->levels[dag->nb_levels-1][j]->alpha,
++        dag->levels[dag->nb_levels-1][j]->data_size);
+   }
+ 
+   /* Do the end node */
+diff -ruN daggen/daggen_commons.h daggen-patched/daggen_commons.h
+--- daggen/daggen_commons.h	2026-10-04 18:36:21.445000835 +0530
++++ daggen-patched/daggen_commons.h	2026-10-04 18:39:32.445777539 +0530
+@@ -1,6 +1,8 @@
+ /******************************************************************************
+  * Copyright (c) 2007-2013. F. Suter, S. Hunold.
+  * All rights reserved.
++ * Modified 2026-10-04 for carbon_offloading: added a --seed option and the task
++ * data size as a fifth field of COMPUTATION lines (third_party/patches/).
+  *
+  * This program is free software; you can redistribute it and/or modify it
+  * under the terms of the license (GNU LGPL 2.1) which comes with this package.
+@@ -42,6 +44,8 @@
+   int jump;
+   int dot_output;
+   FILE *output_file;
++  unsigned int seed;  /* random seed, used when seed_given */
++  int seed_given;
+ } Global;
+ Global global;
+ 

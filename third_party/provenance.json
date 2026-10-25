@@ -1,0 +1,33 @@
+{
+  "third_party/casper/README.md": {
+    "git_blob_sha": "9f2758e43575e399c2652824f5a6de0c13a38e54",
+    "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+    "retrieved_utc": "2026-10-05T10:20:51+00:00",
+    "sha256": "5e8128f6c87e0f411aa643f12a798fa84e8e42418686e27bdd588667f668ce1c",
+    "size_bytes": 7568,
+    "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/README.md"
+  },
+  "third_party/casper/process_traces.py": {
+    "git_blob_sha": "8cb5c20f3c97f57ab0f2eaaf69c98f5dc5209ada",
+    "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+    "retrieved_utc": "2026-10-05T10:20:50+00:00",
+    "sha256": "b97317278fe471a532e90de37de4c76231562326f4f80070c33e5dcc16c52d12",
+    "size_bytes": 1055,
+    "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/process_traces.py"
+  },
+  "third_party/casper/trace_builder.py": {
+    "git_blob_sha": "3d4335489ea10deeb25b0d71fdb5ca855c1622a5",
+    "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+    "retrieved_utc": "2026-10-05T10:20:49+00:00",
+    "sha256": "975190d16baac2d003ee9bc7c74ef18f9816f4ad971a33ce84b3a1fb5b414cd0",
+    "size_bytes": 49629,
+    "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/trace_builder.py"
+  },
+  "third_party/daggen": {
+    "archive_sha256": "5d5fafc7b0b7f03efeeb6fa58aebe0fc3616b934c42379ada8d47a6524df4142",
+    "commit": "b981d0e368216a5290b45d9baafbc6b4f721c794",
+    "licence": "LGPL-2.1",
+    "retrieved_utc": "2026-10-04T13:06:21+00:00",
+    "source": "https://codeload.github.com/frs69wq/daggen/tar.gz/b981d0e368216a5290b45d9baafbc6b4f721c794"
+  }
+}

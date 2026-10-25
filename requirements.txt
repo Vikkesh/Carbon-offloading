@@ -1,0 +1,9 @@
+# Main environment (.venv, Python 3.12). Exact versions for reproducibility.
+# Install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .
+iniconfig==2.3.0
+networkx==3.7
+numpy==2.5.3
+packaging==26.3
+pluggy==1.6.0
+Pygments==2.21.0
+pytest==9.1.1

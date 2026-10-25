@@ -1,0 +1,8 @@
+{
+  "experiment": "E0 quick checks (docs/SCOPE.md section 7)",
+  "home_site": "edge-london",
+  "jobs": 300,
+  "first_seed": 900000,
+  "steps": 20,
+  "period": "training: days 1-21 of each month of 2022"
+}

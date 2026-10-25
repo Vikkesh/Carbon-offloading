@@ -1,0 +1,44 @@
+{
+  "data/raw/alibaba/partition_id=100.csv.gz": {
+    "dataset": "doi:10.7910/DVN/RXIC9Z",
+    "licence": "CC0 1.0 (reshuffled copy by Huye et al.); original trace by Alibaba, cite Luo et al., SoCC 2021",
+    "md5": "a8e40634a45e47b52c7e58ea0a70529a",
+    "retrieved_utc": "2026-10-05T10:20:39+00:00",
+    "sha256": "76ef3c76f753f780b3d96bb1272864f5960da39d01261c4ce518697dd5ca0424",
+    "size_bytes": 11244644,
+    "source": "https://dataverse.harvard.edu/api/access/datafile/9857129"
+  },
+  "data/raw/alibaba/partition_id=101.csv.gz": {
+    "dataset": "doi:10.7910/DVN/RXIC9Z",
+    "licence": "CC0 1.0 (reshuffled copy by Huye et al.); original trace by Alibaba, cite Luo et al., SoCC 2021",
+    "md5": "2ee37e9c1c8795d229e42828c7e65c6e",
+    "retrieved_utc": "2026-10-05T10:20:48+00:00",
+    "sha256": "9a4626fea9b43fb4b75901b8283b770171cbc33df77f86b989d252452298c03c",
+    "size_bytes": 11451841,
+    "source": "https://dataverse.harvard.edu/api/access/datafile/9856938"
+  },
+  "data/raw/carbon/combined_carbon.csv": {
+    "git_blob_sha": "8bba14ef70da0daaf15343bf9aa0f026cdaa80e6",
+    "licence": "Apache-2.0 (repository); carbon data originally from Electricity Maps",
+    "retrieved_utc": "2026-10-04T13:05:39+00:00",
+    "sha256": "54cf406c2716c9f20fe3658233c7c498486b6e8ba9ee41b52e82fc28ef16a96d",
+    "size_bytes": 22190830,
+    "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/combined_carbon.csv"
+  },
+  "data/raw/latency/gcp_dc_zonecode_mapper.json": {
+    "git_blob_sha": "efe1c5cce7a876de6acd8b42781936f7b678f5ad",
+    "licence": "Apache-2.0 (repository)",
+    "retrieved_utc": "2026-10-04T13:06:48+00:00",
+    "sha256": "32b68c4ab93a17548fcaf77a0d6db7054c78afff2b642f1e2bfad60bb44b5931",
+    "size_bytes": 1037,
+    "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/gcp_dc_zonecode_mapper.json"
+  },
+  "data/raw/latency/raw_gcp_latency.csv": {
+    "git_blob_sha": "9c18f6d0820f935c285f868e097d4e371355495a",
+    "licence": "Apache-2.0 (repository)",
+    "retrieved_utc": "2026-10-04T13:06:48+00:00",
+    "sha256": "72668185af58d2807332483994f5bbe17418d49bbc1aaa656bcd78eb8f75bc6b",
+    "size_bytes": 36844,
+    "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/raw_gcp_latency.csv"
+  }
+}

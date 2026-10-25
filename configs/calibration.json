@@ -1,0 +1,8 @@
+{
+  "purpose": "Job-size multiplier calibration (docs/SCOPE.md section 5.4)",
+  "jobs": 300,
+  "first_seed": 900000,
+  "steps": 20,
+  "edge_cores": 8,
+  "target_median_makespan_s": 1.0
+}

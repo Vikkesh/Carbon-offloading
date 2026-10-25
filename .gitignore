@@ -1,0 +1,27 @@
+# Environments
+.venv/
+.venv-giph/
+.venv-casper/
+
+# Third-party data and code (fetched by scripts/fetch_data.py, never committed);
+# our patches to third-party code are kept
+data/raw/*
+!data/raw/provenance.json
+data/processed/
+third_party/*/
+!third_party/patches/
+
+# Outputs
+results/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+#docs
+dev_logs/
+docs/
+CLAUDE.md
+ 
