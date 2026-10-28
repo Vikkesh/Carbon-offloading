@@ -8,6 +8,7 @@ from .fixed import all_local, all_nearest_cloud, all_nearest_edge, random_placem
 from .heft import heft
 from .interface import Context, Method, Plan
 from .slack_greedy import slack_greedy
+from .slack_greedy_whole_job import slack_greedy_whole_job
 from .whole_job import whole_job
 
 
@@ -23,6 +24,13 @@ class SlackGreedy(Method):
 
     def predict(self, job: Job, c: Context) -> Plan:
         return Plan(slack_greedy(job, c.platform, c.intensity, c.e_net_kwh_per_gb, c.alpha))
+
+
+class SlackGreedyWholeJob(Method):
+    name = "slack-greedy-whole-job"
+
+    def predict(self, job: Job, c: Context) -> Plan:
+        return Plan(slack_greedy_whole_job(job, c.platform, c.intensity, c.e_net_kwh_per_gb, c.alpha))
 
 
 class CarbonGreedy(Method):
@@ -77,4 +85,4 @@ class ExactOptimum(Method):
 
 
 METHODS: Dict[str, Type[Method]] = {cls.name: cls for cls in (
-    Heft, SlackGreedy, CarbonGreedy, WholeJob, Random, AllLocal, AllNearestEdge, AllNearestCloud, ExactOptimum)}
+    Heft, SlackGreedy, SlackGreedyWholeJob, CarbonGreedy, WholeJob, Random, AllLocal, AllNearestEdge, AllNearestCloud, ExactOptimum)}

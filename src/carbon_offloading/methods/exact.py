@@ -16,7 +16,7 @@ returned plan with HEFT's order, and may find it over the allowance; the caller 
 
 Eight threads in CP-SAT's repeatable parallel mode (interleaved search) return the same plan on every run;
 callers solve two jobs at a time to use all 16 cores. CP-SAT's work counter doesn't track the clock on these
-models, so the only limit is a 10-minute wall-clock cap, a safety net: a job it stops is reported as not
+models, so the only limit is a 10-minute wall-clock cap, a backstop: a job it stops is reported as not
 proven, with its gap, and could stop at a different point on another machine (SCOPE.md 5.3).
 """
 import math

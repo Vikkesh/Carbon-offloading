@@ -1,4 +1,4 @@
-"""Checks for scoring plans (SCOPE.md 5.4, 6.2 change 5) on a platform small enough to time by hand."""
+"""Checks for scoring plans (SCOPE.md 5.4) on a platform small enough to time by hand."""
 import numpy as np
 import pytest
 
@@ -26,11 +26,10 @@ def test_savings_are_against_heft_and_the_allowance_is_checked():
     assert rows["all-local"]["makespan_s"] == pytest.approx(40.0) and not rows["all-local"]["within_allowance"]
 
 
-def test_safety_net_replaces_plans_dirtier_than_heft():
+def test_plans_dirtier_than_heft_are_reported_as_they_are():
     # the phone runs the step for 40 s at 1.5 W on a 200 g/kWh grid: more carbon than HEFT's plan on X
     row = rows_by_method(Condition(1.25, 0.008, 0.008, 8), ["all-local"])["all-local"]
-    assert row["saving"] < 0 and row["safety_net_used"]
-    assert row["saving_with_net"] == 0.0 and row["within_allowance_with_net"]
+    assert row["saving"] < 0 and row["carbon_g"] > row["heft_carbon_g"]
 
 
 def test_plans_use_the_assumed_value_and_carbon_the_tested_one():

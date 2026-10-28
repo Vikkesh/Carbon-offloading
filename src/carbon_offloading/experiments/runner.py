@@ -2,8 +2,7 @@
 
 For each case every method plans with the network-energy value it assumes. The environment times each plan with
 HEFT's order and scores its carbon with the value under test; the two values differ only in the wrong-guess
-test (E7). Savings are against HEFT's plan for the same case. The safety net (SCOPE.md 6.2, change 5) replaces a
-plan whose carbon, judged with the assumed value, is above HEFT's; every result is kept with and without it.
+test (E7). Savings are against HEFT's plan for the same case, and every plan is reported as it is.
 """
 from dataclasses import dataclass
 from multiprocessing import Pool
@@ -39,26 +38,19 @@ def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition:
     reference = heft(job, platform)
     reference_makespan = schedule(job, platform, reference, order).makespan
     limit = condition.alpha * reference_makespan
-
-    def carbon(placement: np.ndarray, e_net: float) -> float:
-        return job_carbon(job, platform, placement, intensity, e_net).total
-
-    reference_planned = carbon(reference, condition.plan_e_net)
-    reference_scored = carbon(reference, condition.score_e_net)
+    reference_carbon = job_carbon(job, platform, reference, intensity, condition.score_e_net).total
     context = Context(platform, intensity, condition.plan_e_net, condition.alpha, case.seed)
     rows = []
     for method in methods:
         plan = method.predict(job, context)
         makespan = schedule(job, platform, plan.placement, order).makespan
-        scored = carbon(plan.placement, condition.score_e_net)
-        net = carbon(plan.placement, condition.plan_e_net) > reference_planned
+        carbon = job_carbon(job, platform, plan.placement, intensity, condition.score_e_net).total
         rows.append(dict(
             test_set=case.test_set, position=case.position, hour=case.hour, job_type=case.job_type,
             source=case.source, setup=case.setup, method=method.name,
-            carbon_g=scored, heft_carbon_g=reference_scored, saving=1 - scored / reference_scored,
+            carbon_g=carbon, heft_carbon_g=reference_carbon, saving=1 - carbon / reference_carbon,
             makespan_s=makespan, heft_makespan_s=reference_makespan, within_allowance=makespan <= limit,
-            safety_net_used=net, saving_with_net=0.0 if net else 1 - scored / reference_scored,
-            within_allowance_with_net=net or makespan <= limit, **plan.notes))
+            **plan.notes))
     return rows
 
 

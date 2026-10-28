@@ -15,8 +15,9 @@ src/carbon_offloading/
   workloads/   job structure, synthetic jobs from daggen, jobs from Alibaba call graphs, job types
   env/         the environment, the only place latency, energy and carbon are computed: sites and links,
                timing of a placed job, slack, carbon of a placed job
-  methods/     placement methods: HEFT, slack-greedy, carbon-greedy, the whole-job rule, the fixed and random
-               baselines, and the exact optimum (OR-Tools CP-SAT); GiPH to come
+  methods/     placement methods: HEFT, slack-greedy (from HEFT's plan and from the whole-job plan), carbon-greedy,
+               the whole-job rule, the fixed and random baselines, and the exact optimum (OR-Tools CP-SAT);
+               GiPH to come
   experiments/ training/test split, job-size calibration, and the experiments (E0 so far)
   parameters.py  model values from docs/SCOPE.md §5.3, each with its source
 scripts/       entry points (fetch data, build daggen, repair Alibaba call graphs, run experiments)
