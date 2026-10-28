@@ -15,8 +15,8 @@ src/carbon_offloading/
   workloads/   job structure, synthetic jobs from daggen, jobs from Alibaba call graphs, job types
   env/         the environment, the only place latency, energy and carbon are computed: sites and links,
                timing of a placed job, slack, carbon of a placed job
-  methods/     placement methods: HEFT, slack-greedy, carbon-greedy, the whole-job rule, and the fixed and
-               random baselines (the exact optimum and GiPH to come)
+  methods/     placement methods: HEFT, slack-greedy, carbon-greedy, the whole-job rule, the fixed and random
+               baselines, and the exact optimum (OR-Tools CP-SAT); GiPH to come
   experiments/ training/test split, job-size calibration, and the experiments (E0 so far)
   parameters.py  model values from docs/SCOPE.md §5.3, each with its source
 scripts/       entry points (fetch data, build daggen, repair Alibaba call graphs, run experiments)
@@ -89,9 +89,22 @@ often the cleanest site changes. Results and interpretation: `dev_logs/e0_quick_
 The calibrated value is pinned in `src/carbon_offloading/parameters.py`; rerun the script if any timing
 input changes. Design and verification: `dev_logs/environment.md`.
 
+## Running an experiment
+
+```
+.venv/bin/python scripts/run_experiment.py --config configs/<name>.json
+```
+
+A config names the test sets (`daggen`, `alibaba`, `small-10`, `small-15`), the setups (`main`, `random`), the
+methods (as in `src/carbon_offloading/methods/registry.py`), the allowance `alpha`, the network energy the
+methods assume (`plan_e_net`) and the one carbon is scored with (`score_e_net`), `edge_cores` and `workers`.
+Use 2 workers when the exact optimum runs (it uses 8 threads per job). Results go to `results/<name>/`:
+`cases.csv` (one row per case and method), `summary.csv` and `run.json` (config, parameters, software, code
+commit and data versions).
+
 ## Status
 
 Steps 1 and 2 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline and the E0 quick
 checks, where neither stop trigger fired. Step 3, the environment, has its time and carbon models, HEFT
-and the job-size multiplier built and tested. In step 4, all the simple methods are built and tested
-(`dev_logs/methods.md`). Next are the exact optimum and the evaluation harness.
+and the job-size multiplier built and tested. In step 4, all the simple methods and the exact optimum's solver
+are built and tested (`dev_logs/methods.md`). Next is the evaluation harness.

@@ -24,16 +24,18 @@ REQUEST = [
 ]
 
 
-def write_casper_output(root, requests, unrecoverable=()):
-    """Lay out requests the way scripts/repair_alibaba.py leaves CASPER's output."""
+def write_casper_output(root, requests, unrecoverable=(), start=None):
+    """Lay out requests the way scripts/repair_alibaba.py leaves CASPER's output; `start` maps a trace id to
+    its first timestamp, later rows following 1 ms apart and filled-in (UNKNOWN) rows at 0, as in CASPER's."""
     run_dir = root / "partition_id=1" / "output-rebuild"
     (run_dir / "error-stats").mkdir(parents=True)
     with open(run_dir / "0-rebuild-0.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["traceid", "timestamp", "rpcid", "um", "rpctype", "dm", "interface", "rt"])
         for trace_id, rows in requests.items():
-            for rpcid, caller, kind, callee, rt in rows:
-                writer.writerow([trace_id, 0, rpcid, caller, kind, callee, "", rt])
+            for i, (rpcid, caller, kind, callee, rt) in enumerate(rows):
+                time = 0 if start is None or kind == "UNKNOWN" else start[trace_id] + i
+                writer.writerow([trace_id, time, rpcid, caller, kind, callee, "", rt])
     errors = {trace_id: {"METADATA": {"unrecoverable_rpcids": int(trace_id in unrecoverable)}}
               for trace_id in requests}
     (run_dir / "error-stats" / "0-errors-0.json").write_text(json.dumps(errors))
@@ -100,3 +102,9 @@ def test_sizes_use_daggen_rules():
     job = alibaba.build_job(("0", {"0": []}), rng_a, 2048, 11264)
     data_size, work = daggen.draw_task_size(rng_b, 2048, 11264)
     assert job.work[0] == work and job.input_bytes[0] == daggen.arrow_bytes(data_size)
+
+
+def test_start_times_skip_rows_casper_filled_in(tmp_path):
+    # REQUEST's filled-in call (type UNKNOWN) carries timestamp 0, which must not count as the start
+    write_casper_output(tmp_path, {"t1": REQUEST, "t2": REQUEST}, start={"t1": 5000, "t2": 900})
+    assert alibaba.start_times(tmp_path) == {"t1": 5000.0, "t2": 900.0}

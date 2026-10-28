@@ -16,7 +16,7 @@ from ..workloads.job import Job
 def upward_ranks(job: Job, platform: Platform) -> np.ndarray:
     """rank(v) = mean compute time + the longest of (mean transfer + rank(child)); a last step adds the mean
     trip of its result to the device. Means are over sites, each counted once (SCOPE.md 5.4)."""
-    mean_compute = job.work * np.mean(1.0 / platform.ops_per_s)
+    mean_compute = np.array([np.mean([platform.run_time(w, s) for s in range(platform.n_sites)]) for w in job.work])
     other = ~np.eye(platform.n_sites, dtype=bool)
     mean_half_rtt = platform.half_rtt_s[other].mean()
     mean_bandwidth = platform.bytes_per_s[other].mean()
@@ -50,7 +50,7 @@ def heft(job: Job, platform: Platform) -> np.ndarray:
         candidates = [placement[start_of[step]]] if step in start_of else range(platform.n_sites)
         best = None
         for site in candidates:
-            duration = job.work[step] / platform.ops_per_s[site]
+            duration = platform.run_time(job.work[step], site)
             begin, core = sites[site].earliest_start(
                 ready_time(job, platform, placement, finish, parents, step, site), duration)
             if best is None or begin + duration < best[0]:

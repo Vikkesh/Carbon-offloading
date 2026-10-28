@@ -67,3 +67,16 @@ def test_rtt_between_sites():
     assert sites.rtt_between(sites.DEVICE, sites.DEVICE, table) == 0.0
     assert sites.rtt_between(sites.DEVICE, london_edge, table) == latency.SAME_METRO_RTT_MS
     assert sites.rtt_between(sites.DEVICE, paris_cloud, table) == pytest.approx(7.0)
+
+
+def test_random_setups_have_the_main_setups_size_and_differ():
+    from carbon_offloading.data.sites import draw_setups
+    setups = draw_setups(200, seed=1)
+    assert len(set(setups)) == 200
+    for setup in setups:
+        kinds = [site.kind for site in setup]
+        assert kinds == ["device"] + ["edge"] * 5 + ["cloud"] * 5
+        assert setup[1].name == "edge-london"  # the user's own-city edge site is always there
+    assert draw_setups(200, seed=1) == setups  # fixed seed, same setups
+    clouds = {site.name for setup in setups for site in setup if site.kind == "cloud"}
+    assert "cloud-europe-west2" in clouds  # Google's London region can be drawn

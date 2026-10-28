@@ -1,0 +1,12 @@
+{
+  "experiment": "E1 first comparison (docs/SCOPE.md section 7): slack-greedy and the whole-job rule against HEFT, before GiPH",
+  "name": "e1",
+  "test_sets": ["daggen", "alibaba"],
+  "setups": ["main", "random"],
+  "methods": ["heft", "slack-greedy", "whole-job"],
+  "alpha": 1.25,
+  "plan_e_net": 0.008,
+  "score_e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 12
+}

@@ -93,7 +93,7 @@ def schedule(job: Job, platform: Platform, placement: np.ndarray, order: Sequenc
             raise ValueError("order must put every parent before its children")
         site = placement[step]
         ready = ready_time(job, platform, placement, finish, parents, step, site)
-        duration = job.work[step] / platform.ops_per_s[site]
+        duration = platform.run_time(job.work[step], site)
         begin, core = sites[site].earliest_start(ready, duration)
         sites[site].book(core, begin, duration)
         start[step], finish[step], core_of[step] = begin, begin + duration, core

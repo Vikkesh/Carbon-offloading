@@ -77,25 +77,61 @@ def cross_site_transfers(job: Job, placement: np.ndarray, device: int) -> List[T
     return transfers
 
 
+def step_carbon(platform: Platform, site: int, work: float, intensity: np.ndarray) -> Tuple[float, float]:
+    """(server, phone CPU) carbon in grams of a step of `work` operations run on `site`."""
+    runtime = platform.run_time(work, site)
+    if site == platform.device:
+        return 0.0, carbon_g(device_energy_kwh(runtime, DEVICE_CPU_W), intensity[site])
+    power = server_power_w(SERVER_P_MIN_W, SERVER_P_MAX_W, UTILISATION)
+    return carbon_g(server_energy_kwh(runtime, power, platform.sites[site].pue), intensity[site]), 0.0
+
+
+def transfer_carbon(platform: Platform, src: int, dst: int, nbytes: float, intensity: np.ndarray,
+                    e_net_kwh_per_gb: float) -> Tuple[float, float]:
+    """(network, phone radio) carbon in grams of moving `nbytes` between two different sites: network energy at
+    the mean intensity of both ends, and the phone's radio while its link carries the data (data / link speed)."""
+    network = carbon_g(network_energy_kwh(nbytes, e_net_kwh_per_gb), network_intensity(intensity[src], intensity[dst]))
+    device = platform.device
+    if device not in (src, dst):
+        return network, 0.0
+    watts = DEVICE_TX_W if src == device else DEVICE_RX_W
+    return network, carbon_g(device_energy_kwh(nbytes / platform.bytes_per_s[src, dst], watts), intensity[device])
+
+
 def job_carbon(job: Job, platform: Platform, placement: np.ndarray, intensity: np.ndarray,
                e_net_kwh_per_gb: float) -> JobCarbon:
-    """SCI operational carbon of a placed job: server and phone computing at their sites' intensity, network
-    energy at the mean intensity of each transfer's two ends, and the phone's radio while its link carries
-    data (data / link speed). `intensity` is per site, in the hour the job runs."""
-    device = platform.device
-    power = server_power_w(SERVER_P_MIN_W, SERVER_P_MAX_W, UTILISATION)
+    """SCI operational carbon of a placed job; `intensity` is per site, in the hour the job runs."""
     servers = device_cpu = radio = network = 0.0
     for step in range(job.n_steps):
-        site = placement[step]
-        runtime = job.work[step] / platform.ops_per_s[site]
-        if site == device:
-            device_cpu += carbon_g(device_energy_kwh(runtime, DEVICE_CPU_W), intensity[device])
-        else:
-            servers += carbon_g(server_energy_kwh(runtime, power, platform.sites[site].pue), intensity[site])
-    for src, dst, nbytes in cross_site_transfers(job, placement, device):
-        network += carbon_g(network_energy_kwh(nbytes, e_net_kwh_per_gb),
-                            network_intensity(intensity[src], intensity[dst]))
-        if device in (src, dst):
-            watts = DEVICE_TX_W if src == device else DEVICE_RX_W
-            radio += carbon_g(device_energy_kwh(nbytes / platform.bytes_per_s[src, dst], watts), intensity[device])
+        server, cpu = step_carbon(platform, placement[step], job.work[step], intensity)
+        servers, device_cpu = servers + server, device_cpu + cpu
+    for src, dst, nbytes in cross_site_transfers(job, placement, platform.device):
+        net, air = transfer_carbon(platform, src, dst, nbytes, intensity, e_net_kwh_per_gb)
+        network, radio = network + net, radio + air
     return JobCarbon(servers=servers, device_cpu=device_cpu, device_radio=radio, network=network)
+
+
+def carbon_tables(job: Job, platform: Platform, intensity: np.ndarray,
+                  e_net_kwh_per_gb: float) -> Tuple[np.ndarray, np.ndarray]:
+    """The same carbon split into terms an optimiser can add up. `own[v, s]` is step v's carbon on site s, with its
+    input from and result to the device; `arrow[k, a, b]` is job.edges[k]'s with its parent on a and its child
+    on b (zero when a == b). For any placement x, job_carbon(...).total equals
+    sum over v of own[v, x[v]] plus sum over k of arrow[k, x[parent_k], x[child_k]]."""
+    device, n_sites = platform.device, platform.n_sites
+    own = np.zeros((job.n_steps, n_sites))
+    for step in range(job.n_steps):
+        for site in range(n_sites):
+            own[step, site] = sum(step_carbon(platform, site, job.work[step], intensity))
+            if site != device and job.input_bytes[step] > 0:
+                own[step, site] += sum(transfer_carbon(platform, device, site, job.input_bytes[step], intensity,
+                                                       e_net_kwh_per_gb))
+            if site != device and job.output_bytes[step] > 0:
+                own[step, site] += sum(transfer_carbon(platform, site, device, job.output_bytes[step], intensity,
+                                                       e_net_kwh_per_gb))
+    arrow = np.zeros((len(job.edges), n_sites, n_sites))
+    for k, (_, _, nbytes) in enumerate(job.edges):
+        for src in range(n_sites):
+            for dst in range(n_sites):
+                if src != dst:
+                    arrow[k, src, dst] = sum(transfer_carbon(platform, src, dst, nbytes, intensity, e_net_kwh_per_gb))
+    return own, arrow

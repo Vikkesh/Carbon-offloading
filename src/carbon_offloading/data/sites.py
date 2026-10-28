@@ -5,7 +5,9 @@ Cloud region of that zone (for latency). Edge metros have no published latency, 
 measured latency of the same-zone region stands in for them.
 """
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
+
+import numpy as np
 
 from .latency import SAME_METRO_RTT_MS, RttTable
 
@@ -71,3 +73,25 @@ def rtt_between(a: Site, b: Site, table: RttTable) -> float:
     if a.anchor == b.anchor:
         return SAME_METRO_RTT_MS
     return table.between(a.anchor, b.anchor)
+
+
+def random_setup(rng) -> Tuple[Site, ...]:
+    """A random setup the size of the main one (SCOPE.md section 4.2): the device, the London edge site plus
+    4 edge sites from the other metros, and 5 cloud regions from all of the catalogue's, in catalogue order."""
+    zones = list(ZONE_CATALOGUE)
+    others = [zone for zone in zones if zone != DEVICE.zone]
+    edges = {DEVICE.zone} | set(rng.choice(others, len(MAIN_EDGE_ZONES) - 1, replace=False))
+    clouds = set(rng.choice(zones, len(MAIN_CLOUD_ZONES), replace=False))
+    return ((DEVICE,) + tuple(edge_site(zone) for zone in zones if zone in edges)
+            + tuple(cloud_site(zone) for zone in zones if zone in clouds))
+
+
+def draw_setups(n: int, seed: int) -> List[Tuple[Site, ...]]:
+    """n different random setups, in the order drawn."""
+    rng = np.random.default_rng(seed)
+    setups: List[Tuple[Site, ...]] = []
+    while len(setups) < n:
+        setup = random_setup(rng)
+        if setup not in setups:
+            setups.append(setup)
+    return setups

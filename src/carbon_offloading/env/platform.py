@@ -23,6 +23,10 @@ class Platform:
     def n_sites(self) -> int:
         return len(self.sites)
 
+    def run_time(self, work: float, site: int) -> float:
+        """Seconds one core of `site` takes for `work` operations (one core per step)."""
+        return float(work / self.ops_per_s[site])
+
     def transfer_time(self, src: int, dst: int, nbytes: float) -> float:
         """0 on the same site, otherwise half the round trip + data / bandwidth; links are not shared."""
         if src == dst:

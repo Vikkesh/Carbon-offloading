@@ -42,9 +42,13 @@ def parent_id(rpcid: str) -> Optional[str]:
     return rpcid.rsplit(".", 1)[0] if "." in rpcid else None
 
 
+def _run_dirs(casper_dir: Path) -> List[Path]:
+    return sorted(p / "output-rebuild" for p in casper_dir.iterdir() if p.is_dir())
+
+
 def read_requests(casper_dir: Path = CASPER_OUTPUT) -> Iterator[Tuple[str, Calls]]:
     """Yield (trace id, calls) for each request CASPER repaired completely, streaming its output."""
-    for run_dir in sorted(p / "output-rebuild" for p in casper_dir.iterdir() if p.is_dir()):
+    for run_dir in _run_dirs(casper_dir):
         complete = set()
         for stats in sorted((run_dir / "error-stats").glob("*-errors-*.json")):
             complete.update(trace_id for trace_id, errors in json.loads(stats.read_text()).items()
@@ -57,6 +61,20 @@ def read_requests(casper_dir: Path = CASPER_OUTPUT) -> Iterator[Tuple[str, Calls
                         for row in rows:  # a two-way call has a caller row and a callee row
                             calls.setdefault(row["rpcid"], (row["rpctype"], row["um"]))
                         yield trace_id, calls
+
+
+def start_times(casper_dir: Path = CASPER_OUTPUT) -> Dict[str, float]:
+    """Each request's start, in ms into the trace: the earliest timestamp among the trace's own rows. Rows
+    CASPER filled into gaps (type UNKNOWN) carry no real time, so they are skipped (SCOPE.md section 7)."""
+    starts: Dict[str, float] = {}
+    for run_dir in _run_dirs(casper_dir):
+        for table in sorted(run_dir.glob("*-rebuild-*.csv")):
+            with open(table, newline="") as f:
+                for row in csv.DictReader(f):
+                    if row["rpctype"] != "UNKNOWN":
+                        trace_id, time = row["traceid"], float(row["timestamp"])
+                        starts[trace_id] = min(starts.get(trace_id, time), time)
+    return starts
 
 
 def call_tree(calls: Calls) -> Optional[CallTree]:

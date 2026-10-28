@@ -59,3 +59,21 @@ def test_site_intensity_reads_each_sites_zone():
     trace = CarbonTrace(hours=np.array(["2022-01-01T00", "2022-01-01T01"], dtype="datetime64[h]"),
                         zones=("B", "A"), intensity=np.array([[50.0, 100.0], [60.0, 110.0]]))
     assert list(carbon.site_intensity(TOY, trace, 1)) == [110.0, 60.0]  # device in zone A, cloud in zone B
+
+
+def test_carbon_tables_add_up_to_job_carbon():
+    # a real 20-step job in the main setup, at random placements and in a real hour
+    from carbon_offloading.data.carbon import load_carbon
+    from carbon_offloading.data.latency import load_rtt
+    from carbon_offloading.data.sites import main_setup
+    from carbon_offloading.env.platform import build_platform
+    from carbon_offloading.workloads import daggen
+    platform = build_platform(main_setup(), load_rtt(), edge_cores=8)
+    intensity = carbon.site_intensity(platform, load_carbon(), 12)
+    job = daggen.generate(20, 900000)
+    own, arrow = carbon.carbon_tables(job, platform, intensity, 0.008)
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        x = rng.integers(platform.n_sites, size=job.n_steps)
+        total = own[np.arange(job.n_steps), x].sum() + sum(arrow[k, x[p], x[c]] for k, (p, c, _) in enumerate(job.edges))
+        assert total == pytest.approx(carbon.job_carbon(job, platform, x, intensity, 0.008).total, rel=1e-12)
