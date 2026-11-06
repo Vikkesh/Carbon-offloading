@@ -62,10 +62,15 @@ def sized(job: Job, job_type: str) -> Job:
     return scale(scale_to_ccr(job, JOB_TYPES[job_type]), JOB_SIZE_MULTIPLIER)
 
 
+def requests_by_start(jobs: Dict[str, Job], starts: Dict[str, float]) -> List[str]:
+    """The usable requests (10-50 steps) in order of start time."""
+    usable = [t for t, job in jobs.items() if ALIBABA_STEPS[0] <= job.n_steps <= ALIBABA_STEPS[1]]
+    return sorted(usable, key=lambda t: (starts[t], t))
+
+
 def latest_requests(jobs: Dict[str, Job], starts: Dict[str, float], n: int) -> List[str]:
     """The n usable requests that start last, in the random order that matches them to the test hours."""
-    usable = [t for t, job in jobs.items() if ALIBABA_STEPS[0] <= job.n_steps <= ALIBABA_STEPS[1]]
-    latest = sorted(usable, key=lambda t: (starts[t], t))[-n:]
+    latest = requests_by_start(jobs, starts)[-n:]
     return [latest[i] for i in np.random.default_rng(ALIBABA_MATCH_SEED).permutation(n)]
 
 
