@@ -77,3 +77,45 @@ def test_carbon_tables_add_up_to_job_carbon():
         x = rng.integers(platform.n_sites, size=job.n_steps)
         total = own[np.arange(job.n_steps), x].sum() + sum(arrow[k, x[p], x[c]] for k, (p, c, _) in enumerate(job.edges))
         assert total == pytest.approx(carbon.job_carbon(job, platform, x, intensity, 0.008).total, rel=1e-12)
+
+
+def test_saving_split_by_step_by_hand():
+    # The chain on two clouds (device 200, X 500, Y 50 gCO2e/kWh; 0.008 kWh/GB). HEFT-like reference: both steps on X.
+    # Step 1 (4 operations at 2 ops/s = 2 s at 3.75 W, PUE 1.0) is the last step: its result (20 B) goes to the device
+    # at 20 B/s, so the phone's radio receives for 1 s at 1.25 W; the network carries 20 B at the mean of both ends.
+    from toy import DIRTY_X, TWO_CLOUDS
+    kwh = 1 / 3.6e6
+    step_1_on_x = 7.5 * kwh * 500 + 20e-9 * 0.008 * (500 + 200) / 2 + 1.25 * kwh * 200
+    step_1_on_y = 7.5 * kwh * 50 + 20e-9 * 0.008 * (50 + 200) / 2 + 1.25 * kwh * 200
+    arrow_x_to_y = 10e-9 * 0.008 * (500 + 50) / 2  # step 0's 10 B to step 1, between two clouds: network only
+    reference = np.array([1, 1])
+    # only step 1 moves to Y: it gets its own saving minus the new arrow; step 0 didn't move and gets nothing
+    share = carbon.saving_by_step(CHAIN, TWO_CLOUDS, reference, np.array([1, 2]), DIRTY_X, 0.008)
+    assert share[0] == 0.0
+    assert share[1] == pytest.approx(step_1_on_x - step_1_on_y - arrow_x_to_y)
+    # both move to Y: the arrow stays on one site, so each step gets exactly its own term's change
+    step_0_on_x = 3.75 * kwh * 500 + 10e-9 * 0.008 * (200 + 500) / 2 + 1.536 * kwh * 200  # 1 s; input up at 10 B/s
+    step_0_on_y = 3.75 * kwh * 50 + 10e-9 * 0.008 * (200 + 50) / 2 + 1.536 * kwh * 200
+    share = carbon.saving_by_step(CHAIN, TWO_CLOUDS, reference, np.array([2, 2]), DIRTY_X, 0.008)
+    assert share == pytest.approx([step_0_on_x - step_0_on_y, step_1_on_x - step_1_on_y])
+
+
+def test_saving_split_adds_up_and_leaves_unmoved_steps_out():
+    from carbon_offloading.data.latency import load_rtt
+    from carbon_offloading.data.sites import main_setup
+    from carbon_offloading.env.platform import build_platform
+    from carbon_offloading.experiments.cases import sized
+    from carbon_offloading.workloads import daggen
+    platform = build_platform(main_setup(), load_rtt(), edge_cores=8)
+    job = sized(daggen.generate(20, 900000), "balanced")  # an E0 design-time job
+    intensity = np.linspace(50, 500, platform.n_sites)
+    rng = np.random.default_rng(0)
+    reference = rng.integers(platform.n_sites, size=job.n_steps)
+    placement = reference.copy()
+    moved = rng.choice(job.n_steps, 8, replace=False)
+    placement[moved] = rng.integers(platform.n_sites, size=8)
+    share = carbon.saving_by_step(job, platform, reference, placement, intensity, 0.06)
+    total = (carbon.job_carbon(job, platform, reference, intensity, 0.06).total
+             - carbon.job_carbon(job, platform, placement, intensity, 0.06).total)
+    assert share.sum() == pytest.approx(total, rel=1e-12)
+    assert all(share[step] == 0.0 for step in range(job.n_steps) if placement[step] == reference[step])

@@ -3,7 +3,8 @@
 For each case every method plans with the network-energy value it assumes. The environment times each plan with
 HEFT's order and scores its carbon with the value under test; the two values differ only in the wrong-guess
 test (E7). Savings are against HEFT's plan for the same case, and every plan is reported as it is, with the
-seconds the method took to plan (GiPH's come with its stored plans, as it plans in its own environment).
+seconds the method took to plan (GiPH's come with its stored plans, as it plans in its own environment). Each
+saving is also split between the steps on and off HEFT's critical path (SCOPE.md 5.4, "Saving split by step").
 """
 import time
 from dataclasses import dataclass
@@ -15,8 +16,9 @@ import numpy as np
 
 from ..data.carbon import load_carbon
 from ..data.latency import load_rtt
-from ..env.carbon import job_carbon, site_intensity
+from ..env.carbon import job_carbon, saving_by_step, site_intensity
 from ..env.platform import Platform, build_platform
+from ..env.slack import critical_steps
 from ..env.timing import schedule
 from ..methods.heft import heft, priority_order
 from ..methods.interface import Context, Method
@@ -38,7 +40,9 @@ def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition:
     job = case.job
     order = priority_order(job, platform)
     reference = heft(job, platform)
-    reference_makespan = schedule(job, platform, reference, order).makespan
+    reference_timing = schedule(job, platform, reference, order)
+    reference_makespan = reference_timing.makespan
+    critical = critical_steps(job, platform, reference, reference_timing)
     limit = condition.alpha * reference_makespan
     reference_carbon = job_carbon(job, platform, reference, intensity, condition.score_e_net).total
     context = Context(platform, intensity, condition.plan_e_net, condition.alpha, case.seed)
@@ -49,10 +53,13 @@ def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition:
         seconds = time.perf_counter() - clock
         makespan = schedule(job, platform, plan.placement, order).makespan
         carbon = job_carbon(job, platform, plan.placement, intensity, condition.score_e_net).total
+        share = saving_by_step(job, platform, reference, plan.placement, intensity, condition.score_e_net)
         row = dict(
             test_set=case.test_set, position=case.position, hour=case.hour, job_type=case.job_type,
             source=case.source, setup=case.setup, method=method.name,
             carbon_g=carbon, heft_carbon_g=reference_carbon, saving=1 - carbon / reference_carbon,
+            saving_critical=share[critical].sum() / reference_carbon,
+            saving_off_critical=share[~critical].sum() / reference_carbon,
             makespan_s=makespan, heft_makespan_s=reference_makespan, within_allowance=makespan <= limit,
             seconds=seconds)
         row.update(plan.notes)

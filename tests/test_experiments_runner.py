@@ -66,3 +66,7 @@ def test_parallel_run_scores_every_case_with_every_method(tmp_path):
     assert all([row["method"] for row in rows] == names for rows in results)
     assert all(row["within_allowance"] for rows in results for row in rows if row["method"] != "random")
     assert all(row["seconds"] > 0 for rows in results for row in rows)
+    assert all(row["saving_critical"] + row["saving_off_critical"] == pytest.approx(row["saving"], abs=1e-12)
+               for rows in results for row in rows)
+    assert all(row["saving_critical"] == row["saving_off_critical"] == 0.0
+               for rows in results for row in rows if row["method"] == "heft")
