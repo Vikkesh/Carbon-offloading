@@ -1,4 +1,4 @@
-"""Latest start times and slack of a timed plan (docs/SCOPE.md 5.4, "Slack").
+"""Latest start times and slack of a timed plan, for its steps and its arrows (docs/SCOPE.md 5.4, "Slack").
 
 Earliest start is the step's start as timed by the environment. Latest start comes from a backward pass from
 the deadline over the plan's run times and transfer times (critical-path method). The pass also follows the
@@ -13,6 +13,8 @@ import numpy as np
 from ..workloads.job import Job
 from .platform import Platform
 from .timing import Timing
+
+NANOSECOND = 1e-9  # slacks are compared to the nanosecond, so rounding error doesn't count (SCOPE.md 5.4)
 
 
 def next_on_core(placement: np.ndarray, timing: Timing) -> np.ndarray:
@@ -52,3 +54,17 @@ def latest_starts(job: Job, platform: Platform, placement: np.ndarray, timing: T
 def slack(job: Job, platform: Platform, placement: np.ndarray, timing: Timing, deadline: float) -> np.ndarray:
     """slack(v) = latest start - earliest start; zero against the plan's own makespan means v is critical."""
     return latest_starts(job, platform, placement, timing, deadline) - timing.start
+
+
+def critical_steps(job: Job, platform: Platform, placement: np.ndarray, timing: Timing) -> np.ndarray:
+    """True for each step with zero slack against the plan's own makespan: the steps on its critical path."""
+    return slack(job, platform, placement, timing, timing.makespan) <= NANOSECOND
+
+
+def arrow_slack(job: Job, platform: Platform, placement: np.ndarray, timing: Timing, deadline: float) -> np.ndarray:
+    """Per arrow, in job.edges order: its child's latest start - when its data arrives (the parent's finish plus the
+    transfer time). Zero against the plan's own makespan means the arrow lies on a critical path."""
+    latest = latest_starts(job, platform, placement, timing, deadline)
+    arrival = [timing.finish[parent] + platform.transfer_time(placement[parent], placement[child], size)
+               for parent, child, size in job.edges]
+    return np.array([latest[child] for _, child, _ in job.edges]) - np.array(arrival)

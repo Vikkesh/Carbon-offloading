@@ -12,6 +12,9 @@ TOY = Platform(sites=(Site("device", "device", "A", "a", None), Site("cloud", "c
 # 0 -> 1: input 10 B, arrow 10 B, result 20 B; work 2 and 4 operations
 CHAIN = Job(work=np.array([2.0, 4.0]), input_bytes=np.array([10.0, 0.0]), output_bytes=np.array([0.0, 20.0]),
             edges=((0, 1, 10.0),))
+# 0 -> 1 and 0 -> 2: input 10 B, arrows 10 B, results 20 B each; work 2, 4 and 2 operations
+FORK = Job(work=np.array([2.0, 4.0, 2.0]), input_bytes=np.array([10.0, 0.0, 0.0]),
+           output_bytes=np.array([0.0, 20.0, 20.0]), edges=((0, 1, 10.0), (0, 2, 10.0)))
 
 # A slow device (0.1 op/s, 2 cores) and two clouds at 2 ops/s: X is 0.1 s away (half round trip), Y 0.5 s.
 # The device uploads at 10 B/s and downloads at 20 B/s; the clouds exchange 100 B/s.

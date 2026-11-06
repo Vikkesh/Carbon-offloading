@@ -2,10 +2,10 @@
 import numpy as np
 import pytest
 
-from carbon_offloading.env.slack import next_on_core, slack
+from carbon_offloading.env.slack import arrow_slack, critical_steps, next_on_core, slack
 from carbon_offloading.env.timing import schedule
 from carbon_offloading.workloads.job import Job
-from toy import CHAIN, TOY
+from toy import CHAIN, FORK, TOY
 
 
 def test_chain_slack_against_two_deadlines():
@@ -44,3 +44,19 @@ def test_later_deadline_adds_the_same_slack_to_every_step():
     timing = schedule(job, TOY, placement, [0, 1, 2])
     early = slack(job, TOY, placement, timing, timing.makespan)
     assert np.allclose(slack(job, TOY, placement, timing, timing.makespan + 0.7) - early, 0.7)
+
+
+def test_arrow_slack_marks_the_critical_arrow():
+    # step 0 runs on the device 0-2 s; both arrows reach the cloud at 2 + 0.5 + 10/10 = 3.5 s. Step 1 runs 3.5-5.5 s
+    # and its result is back at 7.0 s; step 2 runs 3.5-4.5 s and is back at 6.0 s, so its arrow could land 1 s later
+    placement = np.array([0, 1, 1])
+    timing = schedule(FORK, TOY, placement, [0, 1, 2])
+    assert timing.makespan == pytest.approx(7.0)
+    assert np.allclose(slack(FORK, TOY, placement, timing, 7.0), [0.0, 0.0, 1.0])
+    assert np.allclose(arrow_slack(FORK, TOY, placement, timing, 7.0), [0.0, 1.0])
+
+
+def test_critical_steps_have_zero_slack_against_the_plans_own_makespan():
+    placement = np.array([0, 1, 1])
+    timing = schedule(FORK, TOY, placement, [0, 1, 2])
+    assert list(critical_steps(FORK, TOY, placement, timing)) == [True, True, False]
