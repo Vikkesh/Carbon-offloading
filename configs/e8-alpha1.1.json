@@ -1,0 +1,29 @@
+{
+  "experiment": "E8 allowance 1.1 (docs/SCOPE.md section 7)",
+  "name": "e8-alpha1.1",
+  "test_sets": [
+    "daggen",
+    "alibaba",
+    "small-10",
+    "small-15"
+  ],
+  "setups": [
+    "main"
+  ],
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.1,
+  "plan_e_net": 0.008,
+  "score_e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 12
+}

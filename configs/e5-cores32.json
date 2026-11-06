@@ -1,0 +1,29 @@
+{
+  "experiment": "E5 edge capacity 32 cores (docs/SCOPE.md section 7)",
+  "name": "e5-cores32",
+  "test_sets": [
+    "daggen",
+    "alibaba",
+    "small-10",
+    "small-15"
+  ],
+  "setups": [
+    "main"
+  ],
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.25,
+  "plan_e_net": 0.008,
+  "score_e_net": 0.008,
+  "edge_cores": 32,
+  "workers": 12
+}

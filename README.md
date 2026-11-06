@@ -151,7 +151,9 @@ fingerprint of the exact problem GiPH was given, so the runner scores it only on
 A config names the test sets (`daggen`, `alibaba`, `small-10`, `small-15`), the setups (`main`, `random`), the
 methods (as in `src/carbon_offloading/methods/registry.py`), the allowance `alpha`, the network energy the
 methods assume (`plan_e_net`) and the one carbon is scored with (`score_e_net`), `edge_cores` and `workers`.
-Use 2 workers when the exact optimum runs (it uses 8 threads per job). Results go to `results/<name>/`:
+Use 2 workers when the exact optimum runs (it uses 8 threads per job). The configs for E2, E3, E5 and E8
+(`configs/e2.json`, `e3-*.json`, `e5-*.json`, `e8-*.json`) hold one condition each; those ending in `-optimum` run
+the exact optimum alone on its small-job set, so they never need re-running when GiPH's plans are added. Results go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
