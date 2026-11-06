@@ -16,9 +16,10 @@ src/carbon_offloading/
   env/         the environment, the only place latency, energy and carbon are computed: sites and links,
                timing of a placed job, slack, carbon of a placed job
   methods/     placement methods: HEFT, slack-greedy (from HEFT's plan and from the whole-job plan), carbon-greedy,
-               the whole-job rule, the fixed and random baselines, and the exact optimum (OR-Tools CP-SAT);
-               GiPH to come
-  experiments/ training/test split, job-size calibration, and the experiments (E0 so far)
+               the whole-job rule, the fixed and random baselines, the exact optimum (OR-Tools CP-SAT), and
+               GiPH with its carbon-blind twin (methods/giph/, run in GiPH's environment; their plans are read
+               back through methods/stored.py)
+  experiments/ training/test split, test cases, GiPH's training cases, job-size calibration, the runner
   parameters.py  model values from docs/SCOPE.md §5.3, each with its source
 scripts/       entry points (fetch data, build daggen, repair Alibaba call graphs, run experiments)
 configs/       experiment configs
@@ -132,6 +133,17 @@ At the cap, one training takes about 9–16 hours on one core of the development
 
 ## Running an experiment
 
+If an experiment includes GiPH (`giph`, `giph-carbon-blind`), make its plans first, in GiPH's environment, from a
+trained model:
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_plans.py --config configs/<name>.json \
+  --model results/giph/carbon-lr<rate>-seed0/model.pt --objective carbon --workers 6
+```
+
+This writes `results/<name>/plans/giph.jsonl` (`giph-carbon-blind.jsonl` for the twin). Each plan is keyed by a
+fingerprint of the exact problem GiPH was given, so the runner scores it only on that case. Then:
+
 ```
 .venv/bin/python scripts/run_experiment.py --config configs/<name>.json
 ```
@@ -140,8 +152,8 @@ A config names the test sets (`daggen`, `alibaba`, `small-10`, `small-15`), the 
 methods (as in `src/carbon_offloading/methods/registry.py`), the allowance `alpha`, the network energy the
 methods assume (`plan_e_net`) and the one carbon is scored with (`score_e_net`), `edge_cores` and `workers`.
 Use 2 workers when the exact optimum runs (it uses 8 threads per job). Results go to `results/<name>/`:
-`cases.csv` (one row per case and method), `summary.csv` and `run.json` (config, parameters, software, code
-commit, and data and third-party code versions).
+`cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
+`run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
 ## Status
 

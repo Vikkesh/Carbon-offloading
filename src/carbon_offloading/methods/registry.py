@@ -9,6 +9,7 @@ from .heft import heft
 from .interface import Context, Method, Plan
 from .slack_greedy import slack_greedy
 from .slack_greedy_whole_job import slack_greedy_whole_job
+from .stored import StoredPlans
 from .whole_job import whole_job
 
 
@@ -84,5 +85,16 @@ class ExactOptimum(Method):
                                        "carbon_bound_g": result.carbon_bound_g})
 
 
+class Giph(StoredPlans):
+    """GiPH-carbon's plans, made in GiPH's environment by scripts/giph_plans.py."""
+    name = "giph"
+
+
+class GiphCarbonBlind(StoredPlans):
+    """The carbon-blind twin's plans, made the same way."""
+    name = "giph-carbon-blind"
+
+
 METHODS: Dict[str, Type[Method]] = {cls.name: cls for cls in (
-    Heft, SlackGreedy, SlackGreedyWholeJob, CarbonGreedy, WholeJob, Random, AllLocal, AllNearestEdge, AllNearestCloud, ExactOptimum)}
+    Heft, SlackGreedy, SlackGreedyWholeJob, CarbonGreedy, WholeJob, Random, AllLocal, AllNearestEdge, AllNearestCloud,
+    ExactOptimum, Giph, GiphCarbonBlind)}

@@ -2,24 +2,26 @@
 
 For each case every method plans with the network-energy value it assumes. The environment times each plan with
 HEFT's order and scores its carbon with the value under test; the two values differ only in the wrong-guess
-test (E7). Savings are against HEFT's plan for the same case, and every plan is reported as it is.
+test (E7). Savings are against HEFT's plan for the same case, and every plan is reported as it is, with the
+seconds the method took to plan (GiPH's come with its stored plans, as it plans in its own environment).
 """
+import time
 from dataclasses import dataclass
 from multiprocessing import Pool
+from pathlib import Path
 from typing import Dict, Iterator, List, Sequence
 
 import numpy as np
 
 from ..data.carbon import load_carbon
 from ..data.latency import load_rtt
-from ..data.sites import main_setup
 from ..env.carbon import job_carbon, site_intensity
 from ..env.platform import Platform, build_platform
 from ..env.timing import schedule
 from ..methods.heft import heft, priority_order
 from ..methods.interface import Context, Method
 from ..methods.registry import METHODS
-from .cases import MAIN_SETUP, Case, case_setups
+from .cases import MAIN_SETUP, Case, case_setups, case_sites
 
 
 @dataclass(frozen=True)
@@ -42,46 +44,49 @@ def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition:
     context = Context(platform, intensity, condition.plan_e_net, condition.alpha, case.seed)
     rows = []
     for method in methods:
+        clock = time.perf_counter()
         plan = method.predict(job, context)
+        seconds = time.perf_counter() - clock
         makespan = schedule(job, platform, plan.placement, order).makespan
         carbon = job_carbon(job, platform, plan.placement, intensity, condition.score_e_net).total
-        rows.append(dict(
+        row = dict(
             test_set=case.test_set, position=case.position, hour=case.hour, job_type=case.job_type,
             source=case.source, setup=case.setup, method=method.name,
             carbon_g=carbon, heft_carbon_g=reference_carbon, saving=1 - carbon / reference_carbon,
             makespan_s=makespan, heft_makespan_s=reference_makespan, within_allowance=makespan <= limit,
-            **plan.notes))
+            seconds=seconds)
+        row.update(plan.notes)
+        rows.append(row)
     return rows
 
 
 _worker: Dict = {}
 
 
-def _start_worker(method_names: Sequence[str], condition: Condition) -> None:
-    _worker.update(trace=load_carbon(), rtt=load_rtt(), condition=condition, platforms={}, setups=[],
-                   methods=[METHODS[name]() for name in method_names])
+def _start_worker(method_names: Sequence[str], condition: Condition, plans: Path) -> None:
+    methods = [METHODS[name]() for name in method_names]
+    for method in methods:
+        method.load(plans / "{}.jsonl".format(method.name))  # only methods with stored plans read anything
+    _worker.update(trace=load_carbon(), rtt=load_rtt(), condition=condition, platforms={}, setups=[], methods=methods)
 
 
-def _platform(setup: int) -> Platform:
-    if setup not in _worker["platforms"]:
-        if setup == MAIN_SETUP:
-            sites = main_setup()
-        else:
-            if not _worker["setups"]:
-                _worker["setups"] = case_setups(_worker["trace"])
-            sites = _worker["setups"][setup]
-        _worker["platforms"][setup] = build_platform(sites, _worker["rtt"], _worker["condition"].edge_cores)
-    return _worker["platforms"][setup]
+def _platform(case: Case) -> Platform:
+    if case.setup not in _worker["platforms"]:
+        if case.setup != MAIN_SETUP and not _worker["setups"]:
+            _worker["setups"] = case_setups(_worker["trace"])
+        _worker["platforms"][case.setup] = build_platform(case_sites(case, _worker["setups"]), _worker["rtt"],
+                                                          _worker["condition"].edge_cores)
+    return _worker["platforms"][case.setup]
 
 
 def _score(case: Case) -> List[Dict]:
-    platform = _platform(case.setup)
+    platform = _platform(case)
     return score_case(case, platform, site_intensity(platform, _worker["trace"], case.hour), _worker["condition"],
                       _worker["methods"])
 
 
-def run(cases: Sequence[Case], method_names: Sequence[str], condition: Condition,
-        workers: int) -> Iterator[List[Dict]]:
-    """Each case's result rows, in case order, from `workers` processes."""
-    with Pool(workers, initializer=_start_worker, initargs=(method_names, condition)) as pool:
+def run(cases: Sequence[Case], method_names: Sequence[str], condition: Condition, workers: int,
+        plans: Path) -> Iterator[List[Dict]]:
+    """Each case's result rows, in case order, from `workers` processes; stored plans are read from `plans`."""
+    with Pool(workers, initializer=_start_worker, initargs=(method_names, condition, plans)) as pool:
         yield from pool.imap(_score, cases, chunksize=4)

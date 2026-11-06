@@ -1,8 +1,9 @@
 """Summaries of per-case results (docs/SCOPE.md 5.4, "Carbon saving", and section 7, "Main metric").
 
 Per test set, setup (main or random), job type and method: the median and interquartile range of the saving
-against HEFT; the shares of cases that beat HEFT, match it and do worse; the share within the allowance and the
-median makespan relative to HEFT's. Job types are also pooled ("all").
+against HEFT; the shares of cases that beat HEFT, match it and do worse; the share within the allowance, the
+median makespan relative to HEFT's and the median seconds the method took to plan. Job types are also pooled
+("all").
 """
 import numpy as np
 import pandas as pd
@@ -28,7 +29,8 @@ def summarise(rows: pd.DataFrame) -> pd.DataFrame:
                  saving_q25=("saving", _quantile(0.25)), saving_q75=("saving", _quantile(0.75)),
                  beat_heft=("beat_heft", "mean"), same_as_heft=("same_as_heft", "mean"),
                  worse_than_heft=("worse_than_heft", "mean"),
-                 within_allowance=("within_allowance", "mean"), median_makespan_ratio=("makespan_ratio", "median"))
+                 within_allowance=("within_allowance", "mean"), median_makespan_ratio=("makespan_ratio", "median"),
+                 median_seconds=("seconds", "median"))
     if "proven_optimal" in rows:
         stats["proven_optimal"] = ("proven_optimal", "mean")
     return pd.concat([rows, pooled]).groupby(KEYS, sort=True).agg(**stats).reset_index()

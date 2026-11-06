@@ -9,12 +9,12 @@
 Every job is scaled to all three job types and by the job-size multiplier.
 """
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
 
 from ..data.carbon import CarbonTrace
-from ..data.sites import Site, draw_setups
+from ..data.sites import Site, draw_setups, main_setup
 from ..parameters import JOB_SIZE_MULTIPLIER
 from ..workloads import alibaba, daggen
 from ..workloads.job import Job
@@ -111,4 +111,9 @@ def build_cases(test_set: str, random_setups: bool, trace: CarbonTrace) -> List[
 def case_setups(trace: CarbonTrace) -> List[Tuple[Site, ...]]:
     """The random setups, one per test hour position."""
     return draw_setups(len(held_out_hours(trace)), SETUP_SEED)
+
+
+def case_sites(case: Case, setups: Sequence[Tuple[Site, ...]]) -> Tuple[Site, ...]:
+    """The case's setup: the main one, or its test hour's random setup (from case_setups)."""
+    return main_setup() if case.setup == MAIN_SETUP else setups[case.setup]
 

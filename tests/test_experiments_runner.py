@@ -5,7 +5,9 @@ import pytest
 from carbon_offloading.env.carbon import job_carbon
 from carbon_offloading.experiments.cases import MAIN_SETUP, Case, sized
 from carbon_offloading.experiments.runner import Condition, run, score_case
+from carbon_offloading.methods.interface import Context, Plan
 from carbon_offloading.methods.registry import METHODS
+from carbon_offloading.methods.stored import plan_line
 from carbon_offloading.workloads import daggen
 from carbon_offloading.workloads.job_types import JOB_TYPES
 from toy import DIRTY_X, ONE, TWO_CLOUDS
@@ -43,12 +45,24 @@ def test_exact_optimum_reports_its_proof_and_bound():
     assert row["proven_optimal"] == 1.0 and row["carbon_bound_g"] == pytest.approx(row["carbon_g"], rel=1e-6)
 
 
-def test_parallel_run_scores_every_case_with_every_method():
+def test_stored_plans_are_scored_like_any_method(tmp_path):
+    # a plan made elsewhere for exactly this case and condition: the step on Y, after 3 s of planning
+    context = Context(TWO_CLOUDS, DIRTY_X, 0.008, 1.25, CASE.seed)
+    (tmp_path / "giph.jsonl").write_text(plan_line(ONE, context, Plan(np.array([2]), {"seconds": 3.0}), {}) + "\n")
+    giph = METHODS["giph"]()
+    giph.load(tmp_path / "giph.jsonl")
+    row, = score_case(CASE, TWO_CLOUDS, DIRTY_X, Condition(1.25, 0.008, 0.008, 8), [giph])
+    assert row["carbon_g"] == pytest.approx(job_carbon(ONE, TWO_CLOUDS, np.array([2]), DIRTY_X, 0.008).total)
+    assert row["seconds"] == 3.0  # the method's own planning time, not the lookup's
+
+
+def test_parallel_run_scores_every_case_with_every_method(tmp_path):
     # design-time jobs (E0 seeds) in training hours, through the same worker processes the experiments use
     cases = [Case("daggen", i, 12 + 24 * i, job_type, sized(daggen.generate(20, 900000 + i), job_type), "e0",
                   MAIN_SETUP) for i in range(3) for job_type in JOB_TYPES]
     names = ["heft", "slack-greedy", "whole-job", "random"]
-    results = list(run(cases, names, Condition(1.25, 0.008, 0.008, 8), workers=2))
+    results = list(run(cases, names, Condition(1.25, 0.008, 0.008, 8), workers=2, plans=tmp_path))
     assert len(results) == len(cases)
     assert all([row["method"] for row in rows] == names for rows in results)
     assert all(row["within_allowance"] for rows in results for row in rows if row["method"] != "random")
+    assert all(row["seconds"] > 0 for rows in results for row in rows)

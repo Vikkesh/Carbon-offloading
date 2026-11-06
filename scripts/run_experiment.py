@@ -3,6 +3,7 @@
 The config names the test sets, the setups (main and/or random), the methods and the condition (allowance,
 assumed and scored network energy, edge cores). Results go to results/<name>/: cases.csv (one row per case and
 method), summary.csv (docs/SCOPE.md 5.4) and run.json (config, parameters, software, data and code versions).
+GiPH's plans are made first, in its own environment, into results/<name>/plans/ (scripts/giph_plans.py).
 
 Usage:  .venv/bin/python scripts/run_experiment.py --config configs/<name>.json
 """
@@ -39,7 +40,8 @@ def main():
     print("{} cases x {} methods on {} workers".format(len(cases), len(config["methods"]), config["workers"]), flush=True)
 
     rows, clock = [], time.perf_counter()
-    for done, case_rows in enumerate(run(cases, config["methods"], condition, config["workers"]), start=1):
+    for done, case_rows in enumerate(run(cases, config["methods"], condition, config["workers"], out / "plans"),
+                                     start=1):
         rows.extend(case_rows)
         if done % 500 == 0 or done == len(cases):
             print("  {}/{} cases, {:.0f} s".format(done, len(cases), time.perf_counter() - clock), flush=True)
