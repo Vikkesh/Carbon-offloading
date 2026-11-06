@@ -103,6 +103,33 @@ often the cleanest site changes. Results and interpretation: `dev_logs/e0_quick_
 The calibrated value is pinned in `src/carbon_offloading/parameters.py`; rerun the script if any timing
 input changes. Design and verification: `dev_logs/environment.md`.
 
+## Training GiPH
+
+GiPH and its carbon-blind twin train in GiPH's environment, one process per model and seed, one CPU thread each
+(more threads were slower; each process needs under 1 GB of memory). `configs/giph.json` trains for up to
+20,000 runs, checks the model on the whole validation slice every 1,000 runs, keeps the check with the highest
+mean gain over the starting plan, and stops after 5 checks in a row without a new best:
+
+Each model's learning rate is chosen on seed 0, in two rounds of separate processes:
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 1 --processes 6
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 2 --processes 4
+```
+
+Round 1 trains seed 0 of GiPH-carbon and of the twin at learning rates 0.003, 0.01 and 0.03 (6 trainings). Round 2
+picks each model's rate (`results/giph/learning_rates.json`) and trains seeds 1 and 2 at it (4 trainings). One
+training on its own:
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/giph.json \
+  --objective carbon --learning-rate 0.01 --seed 0     # --objective makespan for the twin; --device cuda on a GPU
+```
+
+Results go to `results/giph/<objective>-lr<rate>-seed<k>/`: `log.jsonl` (a line per training run and per check),
+`checkpoints/run_<n>.pt`, `model.pt` (the kept check) and `run.json` (with the kept check under `kept`).
+At the cap, one training takes about 9–16 hours on one core of the development laptop.
+
 ## Running an experiment
 
 ```
@@ -118,7 +145,6 @@ commit, and data and third-party code versions).
 
 ## Status
 
-Steps 1 and 2 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline and the E0 quick
-checks, where neither stop trigger fired. Step 3, the environment, has its time and carbon models, HEFT
-and the job-size multiplier built and tested. In step 4, all the simple methods and the exact optimum's solver
-are built and tested (`dev_logs/methods.md`). Next is the evaluation harness.
+Steps 1 to 5 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline, the E0 quick checks, the
+environment, the simple methods, the exact optimum, the evaluation harness and E1. In step 6, GiPH and its
+carbon-blind twin are built and tested (`dev_logs/giph.md`); their training budget is decided next.

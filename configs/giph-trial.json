@@ -1,0 +1,9 @@
+{
+  "experiment": "Trial training of GiPH on this CPU, to time training runs and validation checks before the training budget is decided (docs/SCOPE.md 6.2)",
+  "name": "giph-trial",
+  "runs": 600,
+  "check_every": 200,
+  "validation_per_workload": 30,
+  "patience": 5,
+  "threads": 1
+}
