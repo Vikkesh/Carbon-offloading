@@ -55,6 +55,11 @@ DAGGEN_REPO = "frs69wq/daggen"
 DAGGEN_COMMIT = "b981d0e368216a5290b45d9baafbc6b4f721c794"
 DAGGEN_LICENCE = "LGPL-2.1"
 
+# GiPH (Hu et al., MLSys 2023), the learned method; used unmodified, our changes live in methods/giph/.
+GIPH_REPO = "uidmice/placement-rl"
+GIPH_COMMIT = "427caced16988f0f7c22b7dcceea59fa472dbc34"
+GIPH_LICENCE = "MIT"
+
 
 USER_AGENT = "carbon_offloading-fetch/1.0"  # Dataverse rejects Python's default user agent
 
@@ -133,13 +138,13 @@ def fetch_dataverse_files(files, provenance, force):
         print("saved:", dest.relative_to(ROOT))
 
 
-def fetch_daggen(provenance, force):
-    """Download daggen's source at a pinned commit into third_party/daggen (unmodified)."""
-    dest = THIRD_PARTY / "daggen"
+def fetch_repository(name, repo, commit, licence, provenance, force):
+    """Download a repository's source at a pinned commit into third_party/<name> (unmodified)."""
+    dest = THIRD_PARTY / name
     if dest.exists() and not force:
         print("exists, skipping:", dest.relative_to(ROOT))
         return
-    url = "https://codeload.github.com/{}/tar.gz/{}".format(DAGGEN_REPO, DAGGEN_COMMIT)
+    url = "https://codeload.github.com/{}/tar.gz/{}".format(repo, commit)
     archive = _get(url)
     if dest.exists():
         shutil.rmtree(dest)
@@ -152,8 +157,8 @@ def fetch_daggen(provenance, force):
             target = dest.joinpath(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(tar.extractfile(member).read())
-    provenance["third_party/daggen"] = {
-        "source": url, "commit": DAGGEN_COMMIT, "licence": DAGGEN_LICENCE,
+    provenance["third_party/" + name] = {
+        "source": url, "commit": commit, "licence": licence,
         "archive_sha256": hashlib.sha256(archive).hexdigest(), "retrieved_utc": _now(),
     }
     print("saved:", dest.relative_to(ROOT))
@@ -180,7 +185,8 @@ def main():
 
     fetch_github_files(EUROSYS_REPO, EUROSYS_COMMIT, EUROSYS_FILES, data_provenance, args.force)
     fetch_dataverse_files(ALIBABA_FILES, data_provenance, args.force)
-    fetch_daggen(code_provenance, args.force)
+    fetch_repository("daggen", DAGGEN_REPO, DAGGEN_COMMIT, DAGGEN_LICENCE, code_provenance, args.force)
+    fetch_repository("giph", GIPH_REPO, GIPH_COMMIT, GIPH_LICENCE, code_provenance, args.force)
     fetch_github_files(CASPER_REPO, CASPER_COMMIT, CASPER_FILES, code_provenance, args.force)
 
     _save(data_provenance_path, data_provenance)

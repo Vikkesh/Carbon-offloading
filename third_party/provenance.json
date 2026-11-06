@@ -29,5 +29,12 @@
     "licence": "LGPL-2.1",
     "retrieved_utc": "2026-10-04T13:06:21+00:00",
     "source": "https://codeload.github.com/frs69wq/daggen/tar.gz/b981d0e368216a5290b45d9baafbc6b4f721c794"
+  },
+  "third_party/giph": {
+    "archive_sha256": "af17ca54007c4546958a9ad47b090fd54c166ac5d8302739ec4f1530615bbf1e",
+    "commit": "427caced16988f0f7c22b7dcceea59fa472dbc34",
+    "licence": "MIT",
+    "retrieved_utc": "2026-11-01T12:11:21+00:00",
+    "source": "https://codeload.github.com/uidmice/placement-rl/tar.gz/427caced16988f0f7c22b7dcceea59fa472dbc34"
   }
 }

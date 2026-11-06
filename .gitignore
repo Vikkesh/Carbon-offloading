@@ -1,7 +1,8 @@
-# Environments
+# Environments (.uv holds uv, its Python 3.8 and its download cache for GiPH's environment)
 .venv/
 .venv-giph/
 .venv-casper/
+.uv/
 
 # Third-party data and code (fetched by scripts/fetch_data.py, never committed);
 # our patches to third-party code are kept

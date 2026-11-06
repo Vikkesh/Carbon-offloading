@@ -24,7 +24,7 @@ scripts/       entry points (fetch data, build daggen, repair Alibaba call graph
 configs/       experiment configs
 results/       experiment outputs with their exact config (not committed)
 tests/         unit tests (mirror src/)
-third_party/   downloaded third-party code: daggen, CASPER (not committed); our patches to it
+third_party/   downloaded third-party code: daggen, CASPER, GiPH (not committed); our patches to it
 data/raw/      downloaded data with provenance.json (not committed)
 data/processed/  CASPER's repaired call graphs (not committed)
 docs/          SCOPE, FUTURE_WORK, PAPERS_REFERRED (the paper behind each method), scoping report
@@ -49,6 +49,18 @@ python3 -m venv .venv-casper
 .venv-casper/bin/pip install -r requirements-casper.txt
 ```
 
+GiPH, the learned method, needs Python 3.8 with PyTorch 1.13 and DGL 0.9.1, so it gets its own environment,
+`.venv-giph`. uv installs Python 3.8; uv, that Python and uv's download cache all stay inside the project, in
+`.uv/` (not committed). The commands are at the top of `requirements-giph.txt` (CPU build of PyTorch, about
+1.2 GB in all). GiPH's code imports our simulator from `src/` unchanged. Run GiPH code with
+`DGLBACKEND=pytorch` set, so DGL doesn't write a config file into your home folder. To check our simulator
+under Python 3.8:
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python -m pytest -p no:cacheprovider \
+  --ignore=tests/test_methods_exact.py --ignore=tests/test_analysis_summary.py --ignore=tests/test_experiments_runner.py
+```
+
 ## Step 1: data pipeline
 
 ```
@@ -71,6 +83,7 @@ What gets downloaded (licences and checksums are recorded in `data/raw/provenanc
 | Alibaba microservice call graphs, 2021 (two ~11 MB files of a reshuffled copy, CC0) | Harvard Dataverse, Huye et al. (doi:10.7910/DVN/RXIC9Z); original: `alibaba/clusterdata`, cluster-trace-microservices-v2021 |
 | daggen source | `frs69wq/daggen` |
 | CASPER source (no licence file: fetched, never redistributed) | `docc-lab/casper` |
+| GiPH source (MIT), used unmodified | `uidmice/placement-rl` |
 
 ## Step 2: E0 quick checks
 
