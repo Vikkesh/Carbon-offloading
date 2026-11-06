@@ -114,7 +114,7 @@ methods (as in `src/carbon_offloading/methods/registry.py`), the allowance `alph
 methods assume (`plan_e_net`) and the one carbon is scored with (`score_e_net`), `edge_cores` and `workers`.
 Use 2 workers when the exact optimum runs (it uses 8 threads per job). Results go to `results/<name>/`:
 `cases.csv` (one row per case and method), `summary.csv` and `run.json` (config, parameters, software, code
-commit and data versions).
+commit, and data and third-party code versions).
 
 ## Status
 

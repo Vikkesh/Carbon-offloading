@@ -9,9 +9,6 @@ Usage:  .venv/bin/python scripts/run_experiment.py --config configs/<name>.json
 import argparse
 import datetime
 import json
-import platform
-import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -19,19 +16,11 @@ import numpy as np
 import ortools
 import pandas as pd
 
-from carbon_offloading import parameters
 from carbon_offloading.analysis.summary import summarise
 from carbon_offloading.data.carbon import load_carbon
 from carbon_offloading.experiments.cases import build_cases
+from carbon_offloading.experiments.record import ROOT, run_record
 from carbon_offloading.experiments.runner import Condition, run
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def code_version() -> str:
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    return commit + (" with uncommitted changes" if dirty else "")
 
 
 def main():
@@ -59,17 +48,9 @@ def main():
     results.to_csv(out / "cases.csv", index=False)
     summary = summarise(results)
     summary.to_csv(out / "summary.csv", index=False)
-    run_info = {
-        "started_utc": started.isoformat(timespec="seconds"),
-        "seconds": round(time.perf_counter() - clock, 1),
-        "config": config,
-        "parameters": {name: getattr(parameters, name) for name in dir(parameters) if name.isupper()},
-        "software": {"python": sys.version.split()[0], "numpy": np.__version__, "pandas": pd.__version__,
-                     "ortools": ortools.__version__, "machine": platform.processor() or platform.machine()},
-        "code": code_version(),
-        "data": json.loads((ROOT / "data" / "raw" / "provenance.json").read_text()),
-    }
-    (out / "run.json").write_text(json.dumps(run_info, indent=2) + "\n")
+    record = run_record(config, started, time.perf_counter() - clock,
+                        {"numpy": np.__version__, "pandas": pd.__version__, "ortools": ortools.__version__})
+    (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     print("saved:", out.relative_to(ROOT))
 
 
