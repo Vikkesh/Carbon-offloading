@@ -14,7 +14,7 @@ from typing import Dict, List, Sequence, Tuple
 import numpy as np
 
 from ..data.carbon import CarbonTrace
-from ..data.sites import Site, draw_setups, main_setup
+from ..data.sites import Site, draw_setups, main_setup, without_zones
 from ..parameters import JOB_SIZE_MULTIPLIER
 from ..workloads import alibaba, daggen
 from ..workloads.job import Job
@@ -113,7 +113,8 @@ def case_setups(trace: CarbonTrace) -> List[Tuple[Site, ...]]:
     return draw_setups(len(held_out_hours(trace)), SETUP_SEED)
 
 
-def case_sites(case: Case, setups: Sequence[Tuple[Site, ...]]) -> Tuple[Site, ...]:
-    """The case's setup: the main one, or its test hour's random setup (from case_setups)."""
-    return main_setup() if case.setup == MAIN_SETUP else setups[case.setup]
+def case_sites(case: Case, setups: Sequence[Tuple[Site, ...]], removed_zones: Sequence[str]) -> Tuple[Site, ...]:
+    """The case's setup: the main one, or its test hour's random setup (from case_setups), without the sites in
+    `removed_zones`."""
+    return without_zones(main_setup() if case.setup == MAIN_SETUP else setups[case.setup], removed_zones)
 

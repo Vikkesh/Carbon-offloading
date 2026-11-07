@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass
 from multiprocessing import Pool
 from pathlib import Path
-from typing import Dict, Iterator, List, Sequence
+from typing import Dict, Iterator, List, Sequence, Tuple
 
 import numpy as np
 
@@ -31,6 +31,7 @@ class Condition:
     alpha: float
     e_net: float  # kWh/GB, which methods plan with and carbon is scored with
     edge_cores: int
+    removed_zones: Tuple[str, ...] = ()  # zones whose sites the setups go without (E6a)
 
 
 def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition: Condition,
@@ -80,8 +81,9 @@ def _platform(case: Case) -> Platform:
     if case.setup not in _worker["platforms"]:
         if case.setup != MAIN_SETUP and not _worker["setups"]:
             _worker["setups"] = case_setups(_worker["trace"])
-        _worker["platforms"][case.setup] = build_platform(case_sites(case, _worker["setups"]), _worker["rtt"],
-                                                          _worker["condition"].edge_cores)
+        condition = _worker["condition"]
+        _worker["platforms"][case.setup] = build_platform(case_sites(case, _worker["setups"], condition.removed_zones),
+                                                          _worker["rtt"], condition.edge_cores)
     return _worker["platforms"][case.setup]
 
 

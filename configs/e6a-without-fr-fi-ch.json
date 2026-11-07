@@ -1,0 +1,33 @@
+{
+  "experiment": "E6a: E2 without the sites in France, Finland and Switzerland (docs/SCOPE.md section 7)",
+  "name": "e6a-without-fr-fi-ch",
+  "test_sets": [
+    "daggen",
+    "alibaba",
+    "small-10",
+    "small-15"
+  ],
+  "setups": [
+    "main"
+  ],
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.25,
+  "e_net": 0.008,
+  "edge_cores": 8,
+  "removed_zones": [
+    "FR",
+    "FI",
+    "CH"
+  ],
+  "workers": 12
+}

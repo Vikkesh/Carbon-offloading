@@ -69,3 +69,16 @@ def test_parallel_run_scores_every_case_with_every_method(tmp_path):
                for rows in results for row in rows)
     assert all(row["saving_critical"] == row["saving_off_critical"] == 0.0
                for rows in results for row in rows if row["method"] == "heft")
+
+
+def test_parallel_run_goes_without_the_removed_zones(tmp_path):
+    # design-time E0 jobs: without France, Finland and Switzerland the whole-job rule loses its cleanest options, so
+    # its carbon can only stay or rise, and rises where it had used them
+    cases = [Case("daggen", i, 12 + 24 * i, "compute-heavy", sized(daggen.generate(20, 900000 + i), "compute-heavy"),
+                  "e0", MAIN_SETUP) for i in range(3)]
+    full = list(run(cases, ["whole-job"], Condition(1.25, 0.008, 8), workers=2, plans=tmp_path))
+    reduced = list(run(cases, ["whole-job"], Condition(1.25, 0.008, 8, removed_zones=("FR", "FI", "CH")), workers=2,
+                       plans=tmp_path))
+    assert all(row["within_allowance"] for rows in reduced for row in rows)
+    before, after = [rows[0]["carbon_g"] for rows in full], [rows[0]["carbon_g"] for rows in reduced]
+    assert all(b <= a for b, a in zip(before, after)) and any(b < a for b, a in zip(before, after))

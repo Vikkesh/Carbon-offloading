@@ -5,7 +5,7 @@ Cloud region of that zone (for latency). Edge metros have no published latency, 
 measured latency of the same-zone region stands in for them.
 """
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -84,6 +84,11 @@ def random_setup(rng) -> Tuple[Site, ...]:
     clouds = set(rng.choice(zones, len(MAIN_CLOUD_ZONES), replace=False))
     return ((DEVICE,) + tuple(edge_site(zone) for zone in zones if zone in edges)
             + tuple(cloud_site(zone) for zone in zones if zone in clouds))
+
+
+def without_zones(sites: Sequence[Site], zones: Sequence[str]) -> Tuple[Site, ...]:
+    """The setup without its edge sites and cloud regions in `zones` (E6a, SCOPE.md section 7); the device stays."""
+    return tuple(site for site in sites if site.kind == "device" or site.zone not in zones)
 
 
 def draw_setups(n: int, seed: int) -> List[Tuple[Site, ...]]:

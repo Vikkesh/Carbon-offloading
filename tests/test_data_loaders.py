@@ -80,3 +80,12 @@ def test_random_setups_have_the_main_setups_size_and_differ():
     assert draw_setups(200, seed=1) == setups  # fixed seed, same setups
     clouds = {site.name for setup in setups for site in setup if site.kind == "cloud"}
     assert "cloud-europe-west2" in clouds  # Google's London region can be drawn
+
+
+def test_removing_zones_takes_their_edge_sites_and_cloud_regions_but_never_the_device():
+    names = [site.name for site in sites.without_zones(sites.main_setup(), ["FR", "FI", "CH"])]
+    assert names == ["device-london", "edge-london", "edge-brussels", "edge-amsterdam", "edge-frankfurt",
+                     "cloud-europe-west1", "cloud-europe-west3"]
+    assert len(sites.without_zones(sites.main_setup(), ["FR"])) == 9  # Paris edge and Paris cloud go
+    without_gb = [site.name for site in sites.without_zones(sites.main_setup(), ["GB"])]
+    assert without_gb[:2] == ["device-london", "edge-paris"]
