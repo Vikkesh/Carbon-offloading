@@ -13,7 +13,7 @@ import dgl
 import numpy as np
 import torch
 
-from ...env.carbon import BYTES_PER_GB, carbon_tables, step_carbon, transfer_carbon
+from ...env.carbon import BYTES_PER_GB, carbon_per_second, carbon_tables, transfer_carbon
 from ...env.platform import Platform
 from ...env.slack import NANOSECOND, arrow_slack, critical_steps
 from ...env.timing import Timing, parents_of, ready_time
@@ -54,8 +54,7 @@ class OptionGraph:
         for site in range(s):
             node[:, site, column("comp_rate")] = platform.run_time(1.0, site)
             node[:, site, column("comp_time")] = [platform.run_time(work, site) for work in job.work]
-            one_second = platform.ops_per_s[site]
-            node[:, site, column("carbon_per_s")] = sum(step_carbon(platform, site, one_second, intensity))
+            node[:, site, column("carbon_per_s")] = carbon_per_second(platform, site, intensity)
             node[:, site, column("inverse_cores")] = 0.0 if platform.cores[site] is None else 1 / platform.cores[site]
         self.node_static = node
 

@@ -86,6 +86,11 @@ def step_carbon(platform: Platform, site: int, work: float, intensity: np.ndarra
     return carbon_g(server_energy_kwh(runtime, power, platform.sites[site].pue), intensity[site]), 0.0
 
 
+def carbon_per_second(platform: Platform, site: int, intensity: np.ndarray) -> float:
+    """Grams for one second of computing on one core of `site`, the phone or a server, in the hour of `intensity`."""
+    return sum(step_carbon(platform, site, platform.ops_per_s[site], intensity))
+
+
 def transfer_carbon(platform: Platform, src: int, dst: int, nbytes: float, intensity: np.ndarray,
                     e_net_kwh_per_gb: float) -> Tuple[float, float]:
     """(network, phone radio) carbon in grams of moving `nbytes` between two different sites: network energy at

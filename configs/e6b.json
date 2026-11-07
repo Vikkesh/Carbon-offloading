@@ -1,0 +1,26 @@
+{
+  "experiment": "E6b: E2 in each test case's random setup, for savings against the carbon gap within reach (docs/SCOPE.md section 7)",
+  "name": "e6b",
+  "test_sets": [
+    "daggen",
+    "alibaba"
+  ],
+  "setups": [
+    "random"
+  ],
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.25,
+  "e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 12
+}

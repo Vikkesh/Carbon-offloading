@@ -119,3 +119,10 @@ def test_saving_split_adds_up_and_leaves_unmoved_steps_out():
              - carbon.job_carbon(job, platform, placement, intensity, 0.06).total)
     assert share.sum() == pytest.approx(total, rel=1e-12)
     assert all(share[step] == 0.0 for step in range(job.n_steps) if placement[step] == reference[step])
+
+
+def test_carbon_per_second_of_computing():
+    # one second on one core: the phone at 1.5 W on a 200 g/kWh grid; X and Y at 3.75 W x PUE 1.0, on 500 and 50
+    from toy import DIRTY_X, TWO_CLOUDS
+    rates = [carbon.carbon_per_second(TWO_CLOUDS, site, DIRTY_X) for site in range(3)]
+    assert rates == pytest.approx([1.5 / 3.6e6 * 200, 3.75 / 3.6e6 * 500, 3.75 / 3.6e6 * 50])
