@@ -1,6 +1,6 @@
 {
-  "experiment": "E7 allowance 1.1 (docs/SCOPE.md section 7); the exact optimum on its small-job set",
-  "name": "e7-alpha1.1-optimum",
+  "experiment": "E8 allowance 2 (docs/SCOPE.md section 7); the exact optimum on its small-job set",
+  "name": "e8-alpha2.0-optimum",
   "test_sets": [
     "small-10",
     "small-15"
@@ -11,7 +11,7 @@
   "methods": [
     "exact-optimum"
   ],
-  "alpha": 1.1,
+  "alpha": 2.0,
   "e_net": 0.008,
   "edge_cores": 8,
   "workers": 2

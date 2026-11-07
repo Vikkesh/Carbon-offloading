@@ -1,6 +1,6 @@
 {
-  "experiment": "E7 allowance 1 (docs/SCOPE.md section 7)",
-  "name": "e7-alpha1.0",
+  "experiment": "E8 allowance 2 (docs/SCOPE.md section 7)",
+  "name": "e8-alpha2.0",
   "test_sets": [
     "daggen",
     "alibaba",
@@ -21,7 +21,7 @@
     "all-nearest-edge",
     "all-nearest-cloud"
   ],
-  "alpha": 1.0,
+  "alpha": 2.0,
   "e_net": 0.008,
   "edge_cores": 8,
   "workers": 12
