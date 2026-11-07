@@ -46,7 +46,7 @@ def _start_worker(model: Path, objective: str, config: Dict) -> None:
 def _plan(case: Case) -> str:
     config = _worker["config"]
     platform = build_platform(case_sites(case, _worker["setups"]), _worker["rtt"], config["edge_cores"])
-    context = Context(platform, site_intensity(platform, _worker["trace"], case.hour), config["plan_e_net"],
+    context = Context(platform, site_intensity(platform, _worker["trace"], case.hour), config["e_net"],
                       config["alpha"], case.seed)
     return plan_line(case.job, context, _worker["giph"].predict(case.job, context),
                      dict(test_set=case.test_set, position=case.position, job_type=case.job_type, setup=case.setup))

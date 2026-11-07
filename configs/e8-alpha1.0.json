@@ -22,8 +22,7 @@
     "all-nearest-cloud"
   ],
   "alpha": 1.0,
-  "plan_e_net": 0.008,
-  "score_e_net": 0.008,
+  "e_net": 0.008,
   "edge_cores": 8,
   "workers": 12
 }

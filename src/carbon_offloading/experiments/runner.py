@@ -1,10 +1,10 @@
 """Running methods on test cases and scoring their plans (docs/SCOPE.md sections 5.4, 6 and 7).
 
-For each case every method plans with the network-energy value it assumes. The environment times each plan with
-HEFT's order and scores its carbon with the value under test; the two values differ only in the wrong-guess
-test (E7). Savings are against HEFT's plan for the same case, and every plan is reported as it is, with the
-seconds the method took to plan (GiPH's come with its stored plans, as it plans in its own environment). Each
-saving is also split between the steps on and off HEFT's critical path (SCOPE.md 5.4, "Saving split by step").
+For each case every method plans with the condition's network-energy value, and the environment times each plan
+with HEFT's order and scores its carbon with the same value. Savings are against HEFT's plan for the same case,
+and every plan is reported as it is, with the seconds the method took to plan (GiPH's come with its stored plans,
+as it plans in its own environment). Each saving is also split between the steps on and off HEFT's critical path
+(SCOPE.md 5.4, "Saving split by step").
 """
 import time
 from dataclasses import dataclass
@@ -29,8 +29,7 @@ from .cases import MAIN_SETUP, Case, case_setups, case_sites
 @dataclass(frozen=True)
 class Condition:
     alpha: float
-    plan_e_net: float  # kWh/GB the methods assume
-    score_e_net: float  # kWh/GB the carbon is scored with
+    e_net: float  # kWh/GB, which methods plan with and carbon is scored with
     edge_cores: int
 
 
@@ -44,16 +43,16 @@ def score_case(case: Case, platform: Platform, intensity: np.ndarray, condition:
     reference_makespan = reference_timing.makespan
     critical = critical_steps(job, platform, reference, reference_timing)
     limit = condition.alpha * reference_makespan
-    reference_carbon = job_carbon(job, platform, reference, intensity, condition.score_e_net).total
-    context = Context(platform, intensity, condition.plan_e_net, condition.alpha, case.seed)
+    reference_carbon = job_carbon(job, platform, reference, intensity, condition.e_net).total
+    context = Context(platform, intensity, condition.e_net, condition.alpha, case.seed)
     rows = []
     for method in methods:
         clock = time.perf_counter()
         plan = method.predict(job, context)
         seconds = time.perf_counter() - clock
         makespan = schedule(job, platform, plan.placement, order).makespan
-        carbon = job_carbon(job, platform, plan.placement, intensity, condition.score_e_net).total
-        share = saving_by_step(job, platform, reference, plan.placement, intensity, condition.score_e_net)
+        carbon = job_carbon(job, platform, plan.placement, intensity, condition.e_net).total
+        share = saving_by_step(job, platform, reference, plan.placement, intensity, condition.e_net)
         row = dict(
             test_set=case.test_set, position=case.position, hour=case.hour, job_type=case.job_type,
             source=case.source, setup=case.setup, method=method.name,

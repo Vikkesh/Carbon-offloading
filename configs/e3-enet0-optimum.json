@@ -12,8 +12,7 @@
     "exact-optimum"
   ],
   "alpha": 1.25,
-  "plan_e_net": 0.0,
-  "score_e_net": 0.0,
+  "e_net": 0.0,
   "edge_cores": 8,
   "workers": 2
 }
