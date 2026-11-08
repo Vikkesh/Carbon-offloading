@@ -159,7 +159,8 @@ Use 2 workers when the exact optimum runs (it uses 8 threads per job). The confi
 the exact optimum alone on its small-job set, so they never need re-running when GiPH's plans are added. For E6b,
 `scripts/summarise_gap.py --results results/e6b` adds each case's carbon gap within reach and writes
 `gap_summary.csv`. For E9, `scripts/summarise_sizes.py --results results/e2` writes E2's Alibaba results per size
-band (`alibaba_by_size.csv`). Results go to `results/<name>/`:
+band (`alibaba_by_size.csv`). For C3, `scripts/summarise_optimum.py --results results/<name> --optimum
+results/<name>-optimum` writes each method's share of the optimum (`share_of_optimum.csv`). Results go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
