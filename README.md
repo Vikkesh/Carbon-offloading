@@ -118,9 +118,10 @@ DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config c
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 2 --processes 4
 ```
 
-Round 1 trains seed 0 of GiPH-carbon and of the twin at learning rates 0.003, 0.01 and 0.03 (6 trainings). Round 2
-picks each model's rate (`results/giph/learning_rates.json`) and trains seeds 1 and 2 at it (4 trainings). One
-training on its own:
+Round 1 trains seed 0 of GiPH-carbon and of the twin at learning rates 0.003, 0.01 and 0.03, plus one comparison
+training of GiPH-carbon without the carbon "what if" input (7 trainings). Round 2 first checks the comparison and
+stops if GiPH did better without the input; otherwise it picks each model's rate (`results/giph/learning_rates.json`)
+and trains seeds 1 and 2 at it (4 trainings). One training on its own:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/giph.json \

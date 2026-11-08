@@ -83,3 +83,54 @@ def test_graph_holds_rescaled_features():
     assert tuple(g.edata["x"].shape) == (10, len(EDGE_FEATURES))
     assert float(g.ndata["x"].abs().max()) == pytest.approx(1.0)
     assert float(g.edata["x"].abs().max()) == pytest.approx(1.0)
+
+
+def exact_changes(job, platform, intensity, placement):
+    """The change in the job's carbon for every move, each a full job_carbon before and after."""
+    from carbon_offloading.env.carbon import job_carbon
+    pairs = dict(job.pairs)
+    pairs.update({finish: start for start, finish in job.pairs})
+    before = job_carbon(job, platform, placement, intensity, E_NET).total
+    change = np.zeros((job.n_steps, platform.n_sites))
+    for step in range(job.n_steps):
+        for site in range(platform.n_sites):
+            trial = placement.copy()
+            trial[[step] + ([pairs[step]] if step in pairs else [])] = site
+            change[step, site] = job_carbon(job, platform, trial, intensity, E_NET).total - before
+    return change
+
+
+def test_carbon_what_if_is_the_exact_change_in_the_jobs_carbon():
+    graph = OptionGraph(FORK, TWO_CLOUDS, DIRTY_X, E_NET)
+    assert np.allclose(graph.carbon_change_of_moves(PLACEMENT), exact_changes(FORK, TWO_CLOUDS, DIRTY_X, PLACEMENT),
+                       rtol=1e-12, atol=1e-18)
+    assert np.all(graph.carbon_change_of_moves(PLACEMENT)[np.arange(3), PLACEMENT] == 0)  # staying put changes nothing
+
+
+def test_carbon_what_if_on_a_real_job_and_a_paired_service():
+    from carbon_offloading.data.latency import load_rtt
+    from carbon_offloading.data.sites import main_setup
+    from carbon_offloading.env.platform import build_platform
+    from carbon_offloading.experiments.cases import sized
+    from carbon_offloading.workloads import daggen
+    from carbon_offloading.workloads.job import Job
+    platform = build_platform(main_setup(), load_rtt(), edge_cores=8)
+    intensity = np.linspace(50, 500, platform.n_sites)
+    job = sized(daggen.generate(20, 900000), "balanced")  # an E0 design-time job
+    placement = np.random.default_rng(0).integers(platform.n_sites, size=job.n_steps)
+    change = OptionGraph(job, platform, intensity, E_NET).carbon_change_of_moves(placement)
+    assert np.allclose(change, exact_changes(job, platform, intensity, placement), rtol=1e-9, atol=1e-15)
+    # a service (steps 0 and 2) calling another (step 1): moving either half means moving both
+    paired = Job(work=np.array([1.0, 2.0, 1.0]), input_bytes=np.array([10.0, 0.0, 0.0]),
+                 output_bytes=np.array([0.0, 0.0, 20.0]), edges=((0, 1, 10.0), (1, 2, 10.0)), pairs=((0, 2),))
+    at = np.array([1, 2, 1])
+    change = OptionGraph(paired, TWO_CLOUDS, DIRTY_X, E_NET).carbon_change_of_moves(at)
+    assert np.allclose(change, exact_changes(paired, TWO_CLOUDS, DIRTY_X, at), rtol=1e-12, atol=1e-18)
+    assert np.allclose(change[0], change[2])
+
+
+def test_the_comparison_graph_leaves_the_input_out():
+    timing = schedule(FORK, TWO_CLOUDS, PLACEMENT, [0, 1, 2])
+    with_input = OptionGraph(FORK, TWO_CLOUDS, DIRTY_X, E_NET).graph(PLACEMENT, timing)
+    without = OptionGraph(FORK, TWO_CLOUDS, DIRTY_X, E_NET, carbon_change=False).graph(PLACEMENT, timing)
+    assert tuple(with_input.ndata["x"].shape) == (9, 9) and tuple(without.ndata["x"].shape) == (9, 8)

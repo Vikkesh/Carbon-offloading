@@ -16,7 +16,7 @@ import torch
 from ...workloads.job import Job
 from ..interface import Context, Method, Plan
 from .episode import OBJECTIVES, Run, run
-from .graph import EDGE_FEATURES, NODE_FEATURES
+from .graph import EDGE_FEATURES, node_inputs
 
 sys.path.append(str(Path(__file__).resolve().parents[4] / "third_party" / "giph"))  # GiPH's top-level packages
 from placement_rl.placement_agent import PlacementAgent  # noqa: E402
@@ -33,24 +33,26 @@ TEST_RUNS = 2  # GiPH's num_testing_cases_repeat
 class GiPH(Method):
     """GiPH-carbon, or with objective "makespan" its carbon-blind twin."""
 
-    def __init__(self, objective: str, device: str = "cpu", learning_rate: float = LEARNING_RATE):
+    def __init__(self, objective: str, device: str = "cpu", learning_rate: float = LEARNING_RATE,
+                 carbon_change: bool = True):
         if objective not in OBJECTIVES:
             raise ValueError("objective must be one of {}".format(OBJECTIVES))
         self.name = "giph" if objective == "carbon" else "giph-carbon-blind"
-        self.objective = objective
+        self.objective, self.carbon_change = objective, carbon_change
         self.device = torch.device(device)
-        self.agent = PlacementAgent(len(NODE_FEATURES), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
+        self.agent = PlacementAgent(node_inputs(carbon_change), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
                                     hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA)
 
     def train(self, cases: Iterable[Tuple[Job, Context]]) -> List[Run]:
         """One learning run per (job, context), each ending with a policy update; returns the runs."""
-        return [run(self.agent, job, context, self.objective, learn=True, device=self.device) for job, context in cases]
+        return [run(self.agent, job, context, self.objective, learn=True, device=self.device,
+                    carbon_change=self.carbon_change) for job, context in cases]
 
     def predict(self, job: Job, context: Context) -> Plan:
         clock = time.perf_counter()
         torch.manual_seed(context.seed)
-        runs = [run(self.agent, job, context, self.objective, learn=False, device=self.device)
-                for _ in range(TEST_RUNS)]
+        runs = [run(self.agent, job, context, self.objective, learn=False, device=self.device,
+                    carbon_change=self.carbon_change) for _ in range(TEST_RUNS)]
         best = min(runs, key=lambda result: result.value)
         return Plan(best.placement, notes={"seconds": time.perf_counter() - clock,
                                            "refused_edits": float(sum(result.refused for result in runs))})
@@ -60,9 +62,13 @@ class GiPH(Method):
         parameters = list(self.agent.embedding.parameters()) + list(self.agent.policy.parameters())
         if not all(bool(torch.isfinite(parameter).all()) for parameter in parameters):
             raise ValueError("GiPH's network holds an invalid number")
-        torch.save({"embedding": self.agent.embedding.state_dict(), "policy": self.agent.policy.state_dict()}, path)
+        torch.save({"embedding": self.agent.embedding.state_dict(), "policy": self.agent.policy.state_dict(),
+                    "carbon_change": self.carbon_change}, path)
 
     def load(self, path: Path) -> None:
         state = torch.load(path, map_location=self.device)
+        if state["carbon_change"] != self.carbon_change:
+            raise ValueError("the saved model was trained {} the carbon \"what if\" input".format(
+                "with" if state["carbon_change"] else "without"))
         self.agent.embedding.load_state_dict(state["embedding"])
         self.agent.policy.load_state_dict(state["policy"])

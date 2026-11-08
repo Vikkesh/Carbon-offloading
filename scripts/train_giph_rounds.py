@@ -1,9 +1,12 @@
 """Run GiPH's trainings in the two approved rounds (docs/SCOPE.md 5.3).
 
-Round 1 trains seed 0 of GiPH-carbon and of its carbon-blind twin at each learning rate in the config. Round 2
-picks each model's learning rate, the one whose kept check had the highest mean gain on the validation slice
-(ties to the lower rate), writes the choice to results/<name>/learning_rates.json, and trains the other seeds
-at it. Each training is its own process (scripts/train_giph.py, one CPU thread), at most --processes at a time.
+Round 1 trains seed 0 of GiPH-carbon and of its carbon-blind twin at each learning rate in the config, plus the
+config's one comparison training without the carbon "what if" input. Round 2 first checks that comparison: if the
+training without the input kept a higher mean gain than the same training with it, it stops, for the author to
+decide. Otherwise it picks each model's learning rate, the one whose kept check had the highest mean gain on the
+validation slice (ties to the lower rate), writes the choice to results/<name>/learning_rates.json, and trains
+the other seeds at it. Each training is its own process (scripts/train_giph.py, one CPU thread), at most
+--processes at a time.
 
 Usage:  DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json \\
             --round 1|2 --processes <n>
@@ -31,23 +34,32 @@ def main():
     out = ROOT / "results" / config["name"]
     first, others = config["seeds"][0], config["seeds"][1:]
 
+    comparison = config["comparison_without_carbon_change"]
     if args.round == 1:
-        trainings = [(objective, rate, first) for objective in OBJECTIVES for rate in config["learning_rates"]]
+        trainings = [(objective, rate, first, True) for objective in OBJECTIVES for rate in config["learning_rates"]]
+        trainings.append((comparison["objective"], comparison["learning_rate"], comparison["seed"], False))
     else:
+        kept = [json.loads((out / run_name(comparison["objective"], comparison["learning_rate"], comparison["seed"],
+                                           carbon_change) / "run.json").read_text())["kept"]["mean_gain"]
+                for carbon_change in (True, False)]
+        print("comparison at learning rate {}: mean gain {:.3f} with the carbon \"what if\", {:.3f} without".format(
+            comparison["learning_rate"], *kept), flush=True)
+        if kept[1] > kept[0]:
+            raise SystemExit("the training without the input kept a higher mean gain: the author decides first")
         choice = {}
         for objective in OBJECTIVES:
             gains = {rate: json.loads((out / run_name(objective, rate, first) / "run.json").read_text())["kept"]
                      ["mean_gain"] for rate in config["learning_rates"]}
             choice[objective] = {"learning_rate": best_rate(gains), "kept_mean_gain_by_rate": gains}
         (out / "learning_rates.json").write_text(json.dumps(choice, indent=2) + "\n")
-        trainings = [(objective, choice[objective]["learning_rate"], seed) for objective in OBJECTIVES
+        trainings = [(objective, choice[objective]["learning_rate"], seed, True) for objective in OBJECTIVES
                      for seed in others]
 
-    def train(training: Tuple[str, float, int]) -> int:
-        objective, rate, seed = training
+    def train(training: Tuple[str, float, int, bool]) -> int:
+        objective, rate, seed, carbon_change = training
         command = [sys.executable, str(ROOT / "scripts" / "train_giph.py"), "--config", str(args.config),
                    "--objective", objective, "--learning-rate", str(rate), "--seed", str(seed)]
-        return subprocess.run(command, cwd=ROOT).returncode
+        return subprocess.run(command + ([] if carbon_change else ["--without-carbon-change"]), cwd=ROOT).returncode
 
     print("{} trainings, {} at a time: {}".format(len(trainings), args.processes,
                                                  ", ".join(run_name(*training) for training in trainings)), flush=True)

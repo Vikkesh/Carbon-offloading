@@ -36,8 +36,10 @@ class Run:
     refused: int  # drawn moves refused because they would break the allowance
 
 
-def run(agent, job: Job, context: Context, objective: str, learn: bool, device: torch.device) -> Run:
-    """One run of `agent` (GiPH's PlacementAgent) on one job; with `learn`, the policy is updated at the end."""
+def run(agent, job: Job, context: Context, objective: str, learn: bool, device: torch.device,
+        carbon_change: bool = True) -> Run:
+    """One run of `agent` (GiPH's PlacementAgent) on one job; with `learn`, the policy is updated at the end.
+    `carbon_change` False leaves out the carbon "what if" input (the one comparison training)."""
     platform = context.platform
     order = priority_order(job, platform)
 
@@ -55,7 +57,7 @@ def run(agent, job: Job, context: Context, objective: str, learn: bool, device: 
     start = value = measure(placement, timing)
     best, best_value, refused = placement, value, 0
 
-    graph = OptionGraph(job, platform, context.intensity, context.e_net_kwh_per_gb)
+    graph = OptionGraph(job, platform, context.intensity, context.e_net_kwh_per_gb, carbon_change)
     n, s = job.n_steps, platform.n_sites
     finish_of = dict(job.pairs)
     mask = torch.ones(n * s, device=device)

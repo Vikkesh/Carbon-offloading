@@ -26,9 +26,9 @@ from .episode import run
 from .method import GiPH
 
 
-def run_name(objective: str, learning_rate: float, seed: int) -> str:
+def run_name(objective: str, learning_rate: float, seed: int, carbon_change: bool = True) -> str:
     """The folder one training's results go to."""
-    return "{}-lr{}-seed{}".format(objective, learning_rate, seed)
+    return "{}-lr{}-seed{}{}".format(objective, learning_rate, seed, "" if carbon_change else "-without-carbon-change")
 
 
 def best_rate(gains: Dict[float, float]) -> float:
@@ -51,7 +51,8 @@ def validate(giph: GiPH, cases: Sequence[Tuple[Job, Context]]) -> Dict[str, floa
     with torch.random.fork_rng(devices=[giph.device] if giph.device.type == "cuda" else []):
         for job, context in cases:
             torch.manual_seed(context.seed)
-            result = run(giph.agent, job, context, giph.objective, learn=False, device=giph.device)
+            result = run(giph.agent, job, context, giph.objective, learn=False, device=giph.device,
+                         carbon_change=giph.carbon_change)
             saving.append(100 * (1 - result.value / result.reference))
             gain.append(100 * (result.start - result.value) / result.reference)
     return {"median_saving": float(np.median(saving)), "mean_gain": float(np.mean(gain)),

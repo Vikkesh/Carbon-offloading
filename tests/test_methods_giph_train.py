@@ -40,3 +40,7 @@ def test_learning_rate_choice_and_run_names():
     assert training.best_rate({0.003: 1.1, 0.01: 1.9, 0.03: 2.6}) == 0.03
     assert training.best_rate({0.03: 2.0, 0.003: 2.0, 0.01: 1.0}) == 0.003  # ties go to the lower rate
     assert training.run_name("carbon", 0.003, 0) == "carbon-lr0.003-seed0"
+
+
+def test_the_comparison_training_has_its_own_folder():
+    assert training.run_name("carbon", 0.01, 0, carbon_change=False) == "carbon-lr0.01-seed0-without-carbon-change"

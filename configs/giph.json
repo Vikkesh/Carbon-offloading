@@ -1,11 +1,24 @@
 {
-  "experiment": "GiPH's training (docs/SCOPE.md 5.3, 6.2 change 4, section 7): up to 20,000 runs per model and seed, checked on the whole validation slice every 1,000 runs; the check with the highest mean gain over the starting plan is kept, and training stops after 5 checks in a row without a new best. Seed 0 of each model trains at each learning rate; seeds 1 and 2 at the rate whose kept check gained most",
+  "experiment": "GiPH's training (docs/SCOPE.md 5.3, 6.2 change 4, section 7): up to 20,000 runs per model and seed, checked on the whole validation slice every 1,000 runs; the check with the highest mean gain over the starting plan is kept, and training stops after 5 checks in a row without a new best. Seed 0 of each model trains at each learning rate; seeds 1 and 2 at the rate whose kept check gained most. Round 1 also trains GiPH-carbon at seed 0 and learning rate 0.01 without the carbon \"what if\" input, for comparison",
   "name": "giph",
   "runs": 20000,
   "check_every": 1000,
   "validation_per_workload": 300,
   "patience": 5,
   "threads": 1,
-  "learning_rates": [0.003, 0.01, 0.03],
-  "seeds": [0, 1, 2]
+  "learning_rates": [
+    0.003,
+    0.01,
+    0.03
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "comparison_without_carbon_change": {
+    "objective": "carbon",
+    "learning_rate": 0.01,
+    "seed": 0
+  }
 }

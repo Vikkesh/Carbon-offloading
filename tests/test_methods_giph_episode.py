@@ -133,3 +133,13 @@ def test_debugging_mode_is_off_and_invalid_networks_are_not_saved(tmp_path):
         next(giph.agent.policy.parameters())[0] = float("nan")
     with pytest.raises(ValueError):
         giph.save(tmp_path / "model.pt")
+
+
+def test_comparison_model_runs_without_the_input_and_models_dont_mix(main_case, tmp_path):
+    job, context = main_case
+    torch.manual_seed(0)
+    without = GiPH("carbon", carbon_change=False)
+    assert without.train([(job, context)])[0].refused >= 0
+    without.save(tmp_path / "without.pt")
+    with pytest.raises(ValueError):
+        GiPH("carbon").load(tmp_path / "without.pt")
