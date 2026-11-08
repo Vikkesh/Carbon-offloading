@@ -1,14 +1,17 @@
 """Checks that GiPH's training runs and validation slice use training material only (SCOPE.md section 7)."""
 import itertools
+import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from carbon_offloading.data.carbon import load_carbon
-from carbon_offloading.data.sites import main_setup
+from carbon_offloading.data.sites import main_setup, without_zones
 from carbon_offloading.experiments.cases import held_out_hours, latest_requests
 from carbon_offloading.experiments.split import is_training_hour
-from carbon_offloading.experiments.training_cases import ALPHAS, EDGE_CORES, TrainingMaterial
+from carbon_offloading.experiments.training_cases import (ALPHAS, EDGE_CORES, REMOVED_ZONES, SETUP_SIZES,
+                                                           TrainingMaterial)
 from carbon_offloading.parameters import E_NET_KWH_PER_GB
 from carbon_offloading.workloads import alibaba
 
@@ -57,3 +60,26 @@ def test_training_draws_are_new_daggen_jobs_or_training_requests(material, trace
     other = list(itertools.islice(material.training_draws(seed=1), 200))
     assert [(d.source, d.hour) for d in other] != [(d.source, d.hour) for d in draws]
     assert np.mean([draw.sites == main_setup() for draw in draws]) == pytest.approx(0.5, abs=0.15)
+
+
+
+def setup_kind(sites):
+    """"main", the zones an E6a setup goes without, or a random setup's number of edge sites."""
+    if sites == main_setup():
+        return "main"
+    for zones in REMOVED_ZONES:
+        if sites == without_zones(main_setup(), zones):
+            return zones
+    return sum(site.kind == "edge" for site in sites)
+
+
+def test_training_setups_cover_every_tested_kind_equally(material):
+    # the kinds are exactly those the experiment configs test
+    configs = [json.loads(path.read_text()) for path in Path(__file__).parents[1].glob("configs/*.json")]
+    assert {tuple(c["removed_zones"]) for c in configs if c.get("removed_zones")} == set(REMOVED_ZONES)
+    assert {c["setup_size"] for c in configs if c.get("setup_size")} == set(SETUP_SIZES)
+    kinds = [setup_kind(draw.sites) for draw in itertools.islice(material.training_draws(seed=7), 1600)]
+    assert kinds.count("main") / len(kinds) == pytest.approx(0.5, abs=0.05)
+    # the other half: random main-size setups (5 edge sites), E6a's two setups and E9's five sizes, equally
+    for kind in [5] + list(REMOVED_ZONES) + list(SETUP_SIZES):
+        assert kinds.count(kind) / len(kinds) == pytest.approx(0.0625, abs=0.025)

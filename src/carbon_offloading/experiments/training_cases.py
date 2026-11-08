@@ -2,8 +2,10 @@
 
 Each training run draws, at random: a job (half the time a new daggen job of 10-50 steps with seed 500000 + the
 run's number, otherwise one of the held-back Alibaba requests not set aside for validation), a job type, a
-training hour (days 1-21), a setup (the main one half the time, otherwise a random setup of the main setup's
-size that is not one of the test setups), a network-energy value, an edge capacity and an allowance. Training
+training hour (days 1-21), a setup, a network-energy value, an edge capacity and an allowance. The setup is the
+main one half the time; otherwise one of the other kinds tested, equally often: a random setup of the main
+setup's size that is not one of the test setups (E6b), the main setup without France or without France, Finland
+and Switzerland (E6a), or a random setup of 2, 4, 6, 8 or 10 edge sites and as many cloud regions (E9). Training
 seed k draws with numpy's generator seeded (500000, k).
 The validation slice is 300 daggen jobs (seeds 600000-600299, 10-50 steps) and 300 held-back requests chosen at
 random, with conditions drawn the same way; all of it comes from one generator seeded 3.
@@ -14,7 +16,7 @@ from typing import Iterator, List, Tuple
 import numpy as np
 
 from ..data.carbon import CarbonTrace
-from ..data.sites import Site, main_setup, random_setup
+from ..data.sites import Site, main_setup, random_setup, without_zones
 from ..parameters import E_NET_KWH_PER_GB
 from ..workloads import alibaba, daggen
 from ..workloads.job import Job
@@ -29,6 +31,8 @@ VALIDATION_JOBS = 300  # per workload
 VALIDATION_SEED = 3
 DAGGEN_SHARE = 0.5  # as in testing, where both workloads have the same number of cases
 MAIN_SETUP_SHARE = 0.5
+REMOVED_ZONES = (("FR",), ("FR", "FI", "CH"))  # E6a's setups
+SETUP_SIZES = (2, 4, 6, 8, 10)  # E9's random setups: this many edge sites and as many cloud regions
 EDGE_CORES = (2, 8, 32)
 ALPHAS = (1.0, 1.1, 1.25, 1.5, 2.0)
 
@@ -73,9 +77,15 @@ class TrainingMaterial:
         if rng.random() < MAIN_SETUP_SHARE:
             sites = main_setup()
         else:
-            sites = random_setup(rng)
-            while sites in self.test_setups:
+            kind = int(rng.integers(1 + len(REMOVED_ZONES) + len(SETUP_SIZES)))
+            if kind == 0:
                 sites = random_setup(rng)
+                while sites in self.test_setups:
+                    sites = random_setup(rng)
+            elif kind <= len(REMOVED_ZONES):
+                sites = without_zones(main_setup(), REMOVED_ZONES[kind - 1])
+            else:
+                sites = random_setup(rng, SETUP_SIZES[kind - 1 - len(REMOVED_ZONES)])
         return Draw(job=sized(job, job_type), job_type=job_type, source=source, hour=hour, sites=sites,
                     edge_cores=int(rng.choice(EDGE_CORES)), e_net_kwh_per_gb=float(rng.choice(E_NET_KWH_PER_GB)),
                     alpha=float(rng.choice(ALPHAS)))
