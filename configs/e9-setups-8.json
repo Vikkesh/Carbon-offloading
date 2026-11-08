@@ -1,0 +1,27 @@
+{
+  "experiment": "E9 setup sizes: E2 in random setups of 8 edge sites and 8 cloud regions (docs/SCOPE.md section 7)",
+  "name": "e9-setups-8",
+  "test_sets": [
+    "daggen",
+    "alibaba"
+  ],
+  "setups": [
+    "random"
+  ],
+  "setup_size": 8,
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.25,
+  "e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 12
+}

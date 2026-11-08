@@ -89,3 +89,11 @@ def test_removing_zones_takes_their_edge_sites_and_cloud_regions_but_never_the_d
     assert len(sites.without_zones(sites.main_setup(), ["FR"])) == 9  # Paris edge and Paris cloud go
     without_gb = [site.name for site in sites.without_zones(sites.main_setup(), ["GB"])]
     assert without_gb[:2] == ["device-london", "edge-paris"]
+
+
+def test_random_setups_of_other_sizes():
+    small = sites.random_setup(np.random.default_rng(0), 2)
+    assert [s.kind for s in small].count("edge") == 2 and [s.kind for s in small].count("cloud") == 2
+    assert any(s.name == "edge-london" for s in small) and small[0].kind == "device"
+    every = sites.random_setup(np.random.default_rng(0), 10)  # the whole catalogue: an edge site and a region per zone
+    assert len(every) == 21 and len({s.zone for s in every if s.kind == "edge"}) == 10

@@ -40,7 +40,8 @@ def _start_worker(model: Path, objective: str, config: Dict) -> None:
     giph = GiPH(objective)
     giph.load(model)
     trace = load_carbon()
-    _worker.update(giph=giph, trace=trace, rtt=load_rtt(), setups=case_setups(trace), config=config)
+    _worker.update(giph=giph, trace=trace, rtt=load_rtt(), setups=case_setups(trace, config.get("setup_size")),
+                   config=config)
 
 
 def _plan(case: Case) -> str:

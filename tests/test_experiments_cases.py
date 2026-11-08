@@ -85,3 +85,12 @@ def test_e9_size_sets_one_new_job_per_test_hour_at_each_size(trace):
     assert cases[0].source == "710000" and cases[0].hour == hours[0] and cases[-1].source == "712711"
     assert sorted(case_sets.SIZE_FIRST_SEEDS.values()) == [710000, 730000, 740000, 750000]
     assert not {case.seed for case in cases} & {case.seed for case in case_sets.build_cases("small-10", False, trace)}
+
+
+def test_e9_setup_sizes_are_drawn_per_test_hour(trace):
+    setups = case_sets.case_setups(trace, 4)
+    assert len(setups) == 2712 and setups == case_sets.case_setups(trace, 4)  # seed 104, repeatable
+    assert all(sum(s.kind == "edge" for s in setup) == 4 and sum(s.kind == "cloud" for s in setup) == 4
+               for setup in setups)
+    assert all(any(s.name == "edge-london" for s in setup) for setup in setups)
+    assert len(set(case_sets.case_setups(trace, 10))) == 1  # only one setup has every site

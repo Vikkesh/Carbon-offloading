@@ -75,13 +75,14 @@ def rtt_between(a: Site, b: Site, table: RttTable) -> float:
     return table.between(a.anchor, b.anchor)
 
 
-def random_setup(rng) -> Tuple[Site, ...]:
-    """A random setup the size of the main one (SCOPE.md section 4.2): the device, the London edge site plus
-    4 edge sites from the other metros, and 5 cloud regions from all of the catalogue's, in catalogue order."""
+def random_setup(rng, size: int = len(MAIN_EDGE_ZONES)) -> Tuple[Site, ...]:
+    """A random setup (SCOPE.md section 4.2): the device, the London edge site plus size - 1 edge sites from the
+    other metros, and `size` cloud regions from all of the catalogue's, in catalogue order. The default is the main
+    setup's size; E9 varies it (section 7)."""
     zones = list(ZONE_CATALOGUE)
     others = [zone for zone in zones if zone != DEVICE.zone]
-    edges = {DEVICE.zone} | set(rng.choice(others, len(MAIN_EDGE_ZONES) - 1, replace=False))
-    clouds = set(rng.choice(zones, len(MAIN_CLOUD_ZONES), replace=False))
+    edges = {DEVICE.zone} | set(rng.choice(others, size - 1, replace=False))
+    clouds = set(rng.choice(zones, size, replace=False))
     return ((DEVICE,) + tuple(edge_site(zone) for zone in zones if zone in edges)
             + tuple(cloud_site(zone) for zone in zones if zone in clouds))
 

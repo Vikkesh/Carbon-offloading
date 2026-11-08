@@ -3,7 +3,8 @@
 - daggen: every test hour once; the i-th test hour gets a new 20-step job with seed 100000 + i.
 - Alibaba: the latest 2,712 usable requests (10-50 steps) by start time, matched to the test hours in a random
   order (seed 0); sizes from size seed 0. The earlier requests are held back for GiPH's training.
-- Random setups: one per test hour, 2,712 different ones (seed 1), shared by that hour's cases.
+- Random setups: one per test hour, 2,712 different ones (seed 1), shared by that hour's cases. E9's setups of
+  k edge sites and k cloud regions are drawn independently per test hour (seed 100 + k), so they may repeat.
 - The exact optimum's small-job set: 300 test hours (seed 2), each with a new 10-step job (seeds 200000-) and a
   new 15-step job (seeds 300000-), in the main setup.
 - E9's job sizes: every test hour once at 10, 30, 40 and 50 steps, the i-th test hour with seed 710000 + i,
@@ -11,12 +12,12 @@
 Every job is scaled to all three job types and by the job-size multiplier.
 """
 from dataclasses import dataclass
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
 from ..data.carbon import CarbonTrace
-from ..data.sites import Site, draw_setups, main_setup, without_zones
+from ..data.sites import Site, draw_setups, main_setup, random_setup, without_zones
 from ..parameters import JOB_SIZE_MULTIPLIER
 from ..workloads import alibaba, daggen
 from ..workloads.job import Job
@@ -30,6 +31,7 @@ ALIBABA_STEPS = (10, 50)
 ALIBABA_SIZE_SEED = 0
 ALIBABA_MATCH_SEED = 0
 SETUP_SEED = 1
+SIZE_SETUP_SEED = 100  # E9's setups of k edge sites and k cloud regions use seed 100 + k
 SMALL_HOURS = 300
 SMALL_HOURS_SEED = 2
 SMALL_FIRST_SEEDS = {10: 200000, 15: 300000}
@@ -113,9 +115,14 @@ def build_cases(test_set: str, random_setups: bool, trace: CarbonTrace) -> List[
     return cases
 
 
-def case_setups(trace: CarbonTrace) -> List[Tuple[Site, ...]]:
-    """The random setups, one per test hour position."""
-    return draw_setups(len(held_out_hours(trace)), SETUP_SEED)
+def case_setups(trace: CarbonTrace, size: Optional[int] = None) -> List[Tuple[Site, ...]]:
+    """The random setups, one per test hour position: the main setup's size, all different; or E9's setups of
+    `size` edge sites and `size` cloud regions, drawn independently."""
+    n = len(held_out_hours(trace))
+    if size is None:
+        return draw_setups(n, SETUP_SEED)
+    rng = np.random.default_rng(SIZE_SETUP_SEED + size)
+    return [random_setup(rng, size) for _ in range(n)]
 
 
 def case_sites(case: Case, setups: Sequence[Tuple[Site, ...]], removed_zones: Sequence[str]) -> Tuple[Site, ...]:
