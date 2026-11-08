@@ -1,0 +1,28 @@
+{
+  "experiment": "E9 job sizes: E2 with daggen jobs of 10, 30, 40 and 50 steps (docs/SCOPE.md section 7); the 20-step jobs are E2's",
+  "name": "e9-sizes",
+  "test_sets": [
+    "daggen-10",
+    "daggen-30",
+    "daggen-40",
+    "daggen-50"
+  ],
+  "setups": [
+    "main"
+  ],
+  "methods": [
+    "heft",
+    "slack-greedy",
+    "slack-greedy-whole-job",
+    "whole-job",
+    "carbon-greedy",
+    "random",
+    "all-local",
+    "all-nearest-edge",
+    "all-nearest-cloud"
+  ],
+  "alpha": 1.25,
+  "e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 12
+}

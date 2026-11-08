@@ -6,6 +6,8 @@
 - Random setups: one per test hour, 2,712 different ones (seed 1), shared by that hour's cases.
 - The exact optimum's small-job set: 300 test hours (seed 2), each with a new 10-step job (seeds 200000-) and a
   new 15-step job (seeds 300000-), in the main setup.
+- E9's job sizes: every test hour once at 10, 30, 40 and 50 steps, the i-th test hour with seed 710000 + i,
+  730000 + i, 740000 + i and 750000 + i (the 20-step jobs are daggen's).
 Every job is scaled to all three job types and by the job-size multiplier.
 """
 from dataclasses import dataclass
@@ -31,7 +33,8 @@ SETUP_SEED = 1
 SMALL_HOURS = 300
 SMALL_HOURS_SEED = 2
 SMALL_FIRST_SEEDS = {10: 200000, 15: 300000}
-TEST_SETS = ("daggen", "alibaba", "small-10", "small-15")
+SIZE_FIRST_SEEDS = {10: 710000, 30: 730000, 40: 740000, 50: 750000}  # E9's daggen sizes
+TEST_SETS = ("daggen", "alibaba", "small-10", "small-15", "daggen-10", "daggen-30", "daggen-40", "daggen-50")
 MAIN_SETUP = -1
 
 
@@ -87,10 +90,12 @@ def build_cases(test_set: str, random_setups: bool, trace: CarbonTrace) -> List[
     """All cases of one test set, in the main setup or each in its test hour's random setup."""
     hours = held_out_hours(trace)
     cases: List[Case] = []
-    if test_set == "daggen":
+    if test_set == "daggen" or test_set.startswith("daggen-"):
+        steps = DAGGEN_STEPS if test_set == "daggen" else int(test_set.split("-")[1])
+        first = DAGGEN_FIRST_SEED if test_set == "daggen" else SIZE_FIRST_SEEDS[steps]
         for i, hour in enumerate(hours):
-            seed = DAGGEN_FIRST_SEED + i
-            cases += _typed(test_set, i, int(hour), daggen.generate(DAGGEN_STEPS, seed), str(seed),
+            seed = first + i
+            cases += _typed(test_set, i, int(hour), daggen.generate(steps, seed), str(seed),
                             i if random_setups else MAIN_SETUP)
     elif test_set == "alibaba":
         jobs = alibaba.load_jobs(seed=ALIBABA_SIZE_SEED)

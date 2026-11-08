@@ -74,3 +74,14 @@ def test_small_job_set_shares_300_hours_between_both_sizes(trace):
     assert ten[0].job.n_steps == 10 and fifteen[0].job.n_steps == 15
     with pytest.raises(ValueError):
         case_sets.build_cases("small-10", True, trace)
+
+
+def test_e9_size_sets_one_new_job_per_test_hour_at_each_size(trace):
+    # the existing test sets keep their places, so their cases' seeds don't change
+    assert case_sets.TEST_SETS[:4] == ("daggen", "alibaba", "small-10", "small-15")
+    cases = case_sets.build_cases("daggen-10", False, trace)
+    hours = case_sets.held_out_hours(trace)
+    assert len(cases) == 3 * 2712 and all(case.job.n_steps == 10 for case in cases)
+    assert cases[0].source == "710000" and cases[0].hour == hours[0] and cases[-1].source == "712711"
+    assert sorted(case_sets.SIZE_FIRST_SEEDS.values()) == [710000, 730000, 740000, 750000]
+    assert not {case.seed for case in cases} & {case.seed for case in case_sets.build_cases("small-10", False, trace)}
