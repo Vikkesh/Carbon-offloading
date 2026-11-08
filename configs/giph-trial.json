@@ -5,5 +5,6 @@
   "check_every": 200,
   "validation_per_workload": 30,
   "patience": 5,
+  "resume_every": 100,
   "threads": 1
 }

@@ -109,19 +109,24 @@ input changes. Design and verification: `dev_logs/environment.md`.
 GiPH and its carbon-blind twin train in GiPH's environment, one process per model and seed, one CPU thread each
 (more threads were slower; each process needs under 1 GB of memory). `configs/giph.json` trains for up to
 20,000 runs, checks the model on the whole validation slice every 1,000 runs, keeps the check with the highest
-mean gain over the starting plan, and stops after 5 checks in a row without a new best:
+mean gain over the starting plan, stops after 5 checks in a row without a new best, and saves its progress every
+100 runs.
 
 Each model's learning rate is chosen on seed 0, in two rounds of separate processes:
 
 ```
-DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 1 --processes 6
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 1 --processes 4
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 2 --processes 4
 ```
 
 Round 1 trains seed 0 of GiPH-carbon and of the twin at learning rates 0.003, 0.01 and 0.03, plus one comparison
 training of GiPH-carbon without the carbon "what if" input (7 trainings). Round 2 first checks the comparison and
 stops if GiPH did better without the input; otherwise it picks each model's rate (`results/giph/learning_rates.json`)
-and trains seeds 1 and 2 at it (4 trainings). One training on its own:
+and trains seeds 1 and 2 at it (4 trainings). Four at a time is what the laptop's memory allows.
+
+If the laptop is switched off or a training stops, run the same command again: finished trainings are skipped,
+and stopped ones carry on from their last save (at most 100 runs back) and end exactly as if they had never
+stopped. To start a training over, delete its folder. One training on its own:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/giph.json \
@@ -129,8 +134,11 @@ DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/
 ```
 
 Results go to `results/giph/<objective>-lr<rate>-seed<k>/`: `log.jsonl` (a line per training run and per check),
-`checkpoints/run_<n>.pt`, `model.pt` (the kept check) and `run.json` (with the kept check under `kept`).
-At the cap, one training takes about 9–16 hours on one core of the development laptop.
+`checkpoints/run_<n>.pt`, `model.pt` (the kept check) and `run.json` (with the kept check under `kept` and the
+sessions it ran in under `sessions`). While a training runs, `resume.pt` (31 KB) holds its last save; it is
+removed when the training finishes. At the cap, one training takes about 7–13 hours on one core of the
+development laptop (cool to hot, from the 1 November trial's speeds), so all 11, four at a time, take about
+1–1.7 days of running.
 
 ## Running an experiment
 
@@ -169,4 +177,5 @@ results/<name>-optimum` writes each method's share of the optimum (`share_of_opt
 
 Steps 1 to 5 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline, the E0 quick checks, the
 environment, the simple methods, the exact optimum, the evaluation harness and E1. In step 6, GiPH and its
-carbon-blind twin are built and tested (`dev_logs/giph.md`); their training budget is decided next.
+carbon-blind twin are built and tested (`dev_logs/giph.md`), with their training settings and the laptop run
+plan decided; round 1 of their training is next.

@@ -6,7 +6,8 @@ training without the input kept a higher mean gain than the same training with i
 decide. Otherwise it picks each model's learning rate, the one whose kept check had the highest mean gain on the
 validation slice (ties to the lower rate), writes the choice to results/<name>/learning_rates.json, and trains
 the other seeds at it. Each training is its own process (scripts/train_giph.py, one CPU thread), at most
---processes at a time.
+--processes at a time (4 on the development laptop, approved 2026-11-09). Running a round again after a stop
+skips the finished trainings and carries on the others from their last save.
 
 Usage:  DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json \\
             --round 1|2 --processes <n>
