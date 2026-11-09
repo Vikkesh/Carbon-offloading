@@ -1,10 +1,12 @@
-"""Checks GiPH's agent with its return normalisation switched on (SCOPE.md 6.2, change 9). Run in GiPH's environment.
+"""Checks GiPH's agent with its return normalisation switched on and its entropy bonus (SCOPE.md 6.2, changes 9 and
+10). Run in GiPH's environment.
 
 By hand, for rewards 1, 0 and 2 at GiPH's discount of 0.97: the discounted returns are 1 + 0.97 x 1.94 = 2.8818,
 0 + 0.97 x 2 = 1.94 and 2. GiPH's baseline, the mean of the rewards so far (1, 0.5 and 1), leaves 1.8818, 1.44 and
 1.0. Their mean is 1.4406 and their spread (sample standard deviation) 0.440900, so normalised they are 1.000677,
 -0.001361 and -0.999317.
 """
+import numpy as np
 import pytest
 
 pytest.importorskip("dgl")
@@ -16,12 +18,15 @@ from carbon_offloading.data.latency import load_rtt  # noqa: E402
 from carbon_offloading.data.sites import main_setup  # noqa: E402
 from carbon_offloading.env.carbon import site_intensity  # noqa: E402
 from carbon_offloading.env.platform import build_platform  # noqa: E402
+from carbon_offloading.env.timing import schedule  # noqa: E402
 from carbon_offloading.experiments.cases import sized  # noqa: E402
 from carbon_offloading.methods.giph import agent as agents  # noqa: E402
 from carbon_offloading.methods.giph.episode import run  # noqa: E402
-from carbon_offloading.methods.giph.graph import EDGE_FEATURES, node_inputs  # noqa: E402
+from carbon_offloading.methods.giph.graph import EDGE_FEATURES, OptionGraph, node_inputs  # noqa: E402
 from carbon_offloading.methods.giph.method import GAMMA, HIDDEN_DIM, OUTPUT_DIM  # noqa: E402
+from carbon_offloading.methods.heft import priority_order  # noqa: E402
 from carbon_offloading.methods.interface import Context  # noqa: E402
+from carbon_offloading.methods.whole_job import whole_job  # noqa: E402
 from carbon_offloading.workloads import daggen  # noqa: E402
 
 CPU = torch.device("cpu")
@@ -47,14 +52,61 @@ def after_one_learning_run(agent, case):
     return [p.detach().clone() for p in list(agent.embedding.parameters()) + list(agent.policy.parameters())]
 
 
+def start_graph(case):
+    """The graph of the case's starting plan, with staying put blocked, as in a run's first edit."""
+    job, context = case
+    platform = context.platform
+    placement = whole_job(job, platform, context.intensity, context.e_net_kwh_per_gb, context.alpha)
+    graph = OptionGraph(job, platform, context.intensity, context.e_net_kwh_per_gb)
+    g = graph.graph(placement, schedule(job, platform, placement, priority_order(job, platform)))
+    mask = torch.ones(job.n_steps * platform.n_sites)
+    mask[torch.as_tensor(np.arange(job.n_steps) * platform.n_sites + placement)] = 0
+    return g, graph.options, mask
+
+
+def spread(agent, g, mask):
+    """The entropy of the agent's move probabilities on graph g."""
+    with torch.no_grad():
+        return float(torch.distributions.Categorical(probs=agent.policy(agent.embedding(g), mask)).entropy())
+
+
 def test_normalise_by_hand():
     assert agents.normalise(torch.tensor([1.8818, 1.44, 1.0])).tolist() == pytest.approx(
         [1.000677, -0.001361, -0.999317], abs=1e-5)
     assert agents.normalise(torch.zeros(4)).tolist() == [0.0] * 4  # a run whose moves were all refused
 
 
-def test_the_update_is_giphs_own_apart_from_the_normalisation(case, monkeypatch):
+def test_the_update_is_giphs_own_apart_from_our_two_changes(case, monkeypatch):
     giphs = after_one_learning_run(new(agents.PlacementAgent), case)
     assert any(not torch.equal(a, b) for a, b in zip(giphs, after_one_learning_run(new(agents.Agent), case)))
-    monkeypatch.setattr(agents, "normalise", lambda returns: returns)  # without it, ours is GiPH's update exactly
+    monkeypatch.setattr(agents, "normalise", lambda returns: returns)  # with both changes undone,
+    monkeypatch.setattr(agents, "ENTROPY_WEIGHT", 0.0)  # ours is GiPH's update exactly
     assert all(torch.equal(a, b) for a, b in zip(giphs, after_one_learning_run(new(agents.Agent), case)))
+
+
+def test_each_move_keeps_the_entropy_of_its_probabilities(case):
+    agent = new(agents.Agent)
+    drawn = []
+    agent.policy.register_forward_hook(
+        lambda policy, inputs, probabilities: drawn.append(probabilities.detach().numpy()))
+    g, options, mask = start_graph(case)
+    for _ in range(3):
+        agent.op_dev_selection(g, options, mask)
+    assert len(agent.entropies) == 3
+    for probabilities, entropy in zip(drawn, agent.entropies):
+        p = probabilities[probabilities > 0]  # blocked options have probability 0 and add nothing
+        assert len(p) < len(probabilities) and float(entropy) == pytest.approx(-(p * np.log(p)).sum(), rel=1e-5)
+
+
+def test_the_bonus_spreads_the_probabilities(case):
+    agent = new(agents.Agent)
+    with torch.no_grad():  # a policy that has narrowed, so the bonus has something to undo
+        [m for m in agent.policy.modules() if isinstance(m, torch.nn.Linear)][-1].weight.mul_(20)
+    g, options, mask = start_graph(case)
+    before = spread(agent, g, mask)
+    torch.manual_seed(5)
+    for _ in range(10):
+        agent.op_dev_selection(g, options, mask)
+        agent.saved_rewards.append(0.0)  # no rewards, so only the bonus moves the network
+    agent.finish_episode()
+    assert spread(agent, g, mask) > before

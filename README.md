@@ -139,7 +139,8 @@ Results go to `results/giph/<objective>-lr<rate>-seed<k>/`: `log.jsonl` (a line 
 `checkpoints/run_<n>.pt`, `model.pt` (the kept check) and `run.json` (with the kept check under `kept` and the
 sessions it ran in under `sessions`). While a training runs, `resume.pt` (31 KB) holds its last save; it is
 removed when the training finishes. The first round 1, run before GiPH's return normalisation was switched on
-(2026-11-09), is kept in `results/giph-before-return-normalisation/`. At the cap, one training takes about
+(2026-11-09), is kept in `results/giph-before-return-normalisation/`, and the stopped rerun with normalisation alone
+in `results/giph-return-normalisation/`. At the cap, one training takes about
 7–13 hours on one core of the development laptop (cool to hot, from the 1 November trial's speeds), so all 11,
 four at a time, take about 1–1.7 days of running.
 
