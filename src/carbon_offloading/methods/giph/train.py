@@ -4,8 +4,9 @@ As in GiPH's own loop (experiment.py, train), every run on a training job ends w
 regular intervals the model is saved and run on fixed validation cases without learning (GiPH: every 5 runs, on
 20 cases). Each validation case gets one run, seeded with its position in the slice, so checks are comparable.
 The model kept is the check with the highest mean gain over the starting plan, and training stops once a number
-of checks in a row bring no new best. Seed 0 is trained at several learning rates, and each model's other seeds
-at the rate whose kept check gained most (approved 2026-11-01).
+of checks in a row bring no new best, or at the first invalid number in GiPH's move probabilities or network
+(approved 2026-11-09), keeping its best check so far; nothing after it is saved. Seed 0 is trained at several
+learning rates, and each model's other seeds at the rate whose kept check gained most (approved 2026-11-01).
 
 A training can be stopped at any point, for example by switching the laptop off, and carry on exactly (approved
 2026-11-09). After the first check and every `resume_every` runs, it saves to out/resume.pt everything it needs
@@ -32,7 +33,7 @@ from ...experiments.training_cases import Draw
 from ...workloads.job import Job
 from ..interface import Context
 from .episode import run
-from .method import GiPH
+from .method import GiPH, InvalidNumbers
 
 RESUME_FILE = "resume.pt"
 
@@ -115,10 +116,11 @@ def train(giph: GiPH, draws: Iterator[Draw], validation: Sequence[Draw], trace: 
           runs: int, check_every: int, patience: int, resume_every: int, out: Path, settings: Dict,
           session: Dict) -> Dict:
     """Up to `runs` training runs. The model is saved and checked before the first and after every `check_every`;
-    training stops once `patience` checks in a row bring no higher mean gain. Writes out/log.jsonl (one line per
-    training run and per check) and out/checkpoints/run_<n>.pt. If out/resume.pt is there, training carries on
-    from it, provided it was saved with the same `settings`. `session` (when this part started, the code version)
-    is kept with the run it started from and its seconds. Returns the best check, the runs made and the sessions."""
+    training stops once `patience` checks in a row bring no higher mean gain, or at GiPH's first invalid number.
+    Writes out/log.jsonl (one line per training run and per check, and a last line if numbers went invalid) and
+    out/checkpoints/run_<n>.pt. If out/resume.pt is there, training carries on from it, provided it was saved with
+    the same `settings`. `session` (when this part started, the code version) is kept with the run it started from
+    and its seconds. Returns the best check, the runs made, where numbers went invalid (or None) and the sessions."""
     if check_every % resume_every:
         raise ValueError("every check must fall on a save")
     clock = time.perf_counter()
@@ -142,6 +144,8 @@ def train(giph: GiPH, draws: Iterator[Draw], validation: Sequence[Draw], trace: 
     progress["sessions"].append(dict(session, from_run=progress["done"], seconds=0.0))
 
     with open(log_path, "a") as log:
+        stage = "the first check"
+
         def check() -> None:
             done = progress["done"]
             giph.save(out / "checkpoints" / "run_{}.pt".format(done))
@@ -157,24 +161,32 @@ def train(giph: GiPH, draws: Iterator[Draw], validation: Sequence[Draw], trace: 
             progress["sessions"][-1]["seconds"] = time.perf_counter() - clock
             save_progress(resume_path, giph, progress)
 
-        if fresh:
-            check()
-            save()
-        while progress["done"] < runs and progress["since_best"] < patience:
-            progress["done"] += 1
-            done = progress["done"]
-            draw = next(draws)
-            job, context = case_of(draw, trace, rtt, seed=done)
-            started = time.perf_counter()
-            result, = giph.train([(job, context)])
-            log.write(json.dumps({
-                "run": done, "seconds": time.perf_counter() - started, "source": draw.source, "steps": job.n_steps,
-                "job_type": draw.job_type, "hour": draw.hour, "sites": [site.name for site in draw.sites],
-                "edge_cores": draw.edge_cores, "e_net": draw.e_net_kwh_per_gb, "alpha": draw.alpha,
-                "refused": result.refused, "gain": 100 * (result.start - result.value) / result.reference}) + "\n")
-            if done % check_every == 0:
+        try:
+            if fresh:
                 check()
-            if done % resume_every == 0:
                 save()
+            while progress["done"] < runs and progress["since_best"] < patience:
+                progress["done"] += 1
+                done = progress["done"]
+                stage = "a training run"
+                draw = next(draws)
+                job, context = case_of(draw, trace, rtt, seed=done)
+                started = time.perf_counter()
+                result, = giph.train([(job, context)])
+                log.write(json.dumps({
+                    "run": done, "seconds": time.perf_counter() - started, "source": draw.source,
+                    "steps": job.n_steps, "job_type": draw.job_type, "hour": draw.hour,
+                    "sites": [site.name for site in draw.sites], "edge_cores": draw.edge_cores,
+                    "e_net": draw.e_net_kwh_per_gb, "alpha": draw.alpha, "refused": result.refused,
+                    "gain": 100 * (result.start - result.value) / result.reference}) + "\n")
+                if done % check_every == 0:
+                    stage = "a check"
+                    check()
+                if done % resume_every == 0:
+                    save()
+        except InvalidNumbers as error:
+            progress["invalid_numbers"] = {"run": progress["done"], "during": stage, "in": str(error)}
+            log.write(json.dumps({"run": progress["done"], "invalid_numbers": progress["invalid_numbers"]}) + "\n")
     progress["sessions"][-1]["seconds"] = time.perf_counter() - clock
-    return {"best": progress["best"], "runs": progress["done"], "sessions": progress["sessions"]}
+    return {"best": progress["best"], "runs": progress["done"], "invalid_numbers": progress.get("invalid_numbers"),
+            "sessions": progress["sessions"]}

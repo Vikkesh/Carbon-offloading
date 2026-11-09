@@ -124,7 +124,9 @@ training of GiPH-carbon without the carbon "what if" input (7 trainings). Round 
 stops if GiPH did better without the input; otherwise it picks each model's rate (`results/giph/learning_rates.json`)
 and trains seeds 1 and 2 at it (4 trainings). Four at a time is what the laptop's memory allows.
 
-If the laptop is switched off or a training stops, run the same command again: finished trainings are skipped,
+A training whose numbers go invalid (NaN or infinity) ends there and keeps its best check; its `run.json`
+records where, under `invalid_numbers`. If the laptop is switched off or a training stops, run the same command
+again: finished trainings are skipped,
 and stopped ones carry on from their last save (at most 100 runs back) and end exactly as if they had never
 stopped. To start a training over, delete its folder. One training on its own:
 

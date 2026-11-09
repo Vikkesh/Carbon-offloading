@@ -6,9 +6,10 @@ each workload the checks use, after how many checks without a new best training 
 kept as model.pt. Results go to results/<name>/<objective>-lr<rate>-seed<seed>/ (with -without-carbon-change for
 the comparison training that leaves out the carbon "what if" input): log.jsonl (a line per training run and per
 check), checkpoints/run_<n>.pt, model.pt and run.json (config, the kept check, the sessions the training ran in,
-parameters, software, code and data versions). A stopped training (the laptop switched off, say) carries on from
-its last save when the same command is run again, and ends as if it had never stopped; a finished training is
-skipped. Runs on a GPU with --device cuda. scripts/train_giph_rounds.py runs the approved set of trainings.
+parameters, software, code and data versions, and under invalid_numbers where GiPH's numbers went invalid, if
+they did: the training ends there and keeps its best check). A stopped training (the laptop switched off, say)
+carries on from its last save when the same command is run again, and ends as if it had never stopped; a finished
+training is skipped. Runs on a GPU with --device cuda. scripts/train_giph_rounds.py runs the approved set of trainings.
 
 Usage:  DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/<name>.json \\
             --objective carbon|makespan --learning-rate <rate> --seed <k> [--without-carbon-change] [--device cuda]
@@ -70,6 +71,7 @@ def main():
                         sum(session["seconds"] for session in sessions),
                         {"numpy": np.__version__, "torch": torch.__version__, "dgl": dgl.__version__})
     record["kept"] = dict(outcome["best"], training_runs=outcome["runs"])
+    record["invalid_numbers"] = outcome["invalid_numbers"]
     record["sessions"] = sessions
     (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     (out / RESUME_FILE).unlink()

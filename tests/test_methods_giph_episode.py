@@ -19,7 +19,7 @@ from carbon_offloading.env.platform import build_platform  # noqa: E402
 from carbon_offloading.env.timing import schedule  # noqa: E402
 from carbon_offloading.experiments.cases import sized  # noqa: E402
 from carbon_offloading.methods.giph.episode import run  # noqa: E402
-from carbon_offloading.methods.giph.method import GiPH  # noqa: E402
+from carbon_offloading.methods.giph.method import GiPH, InvalidNumbers  # noqa: E402
 from carbon_offloading.methods.heft import heft, priority_order  # noqa: E402
 from carbon_offloading.methods.interface import Context  # noqa: E402
 from carbon_offloading.methods.whole_job import whole_job  # noqa: E402
@@ -143,3 +143,28 @@ def test_comparison_model_runs_without_the_input_and_models_dont_mix(main_case, 
     without.save(tmp_path / "without.pt")
     with pytest.raises(ValueError):
         GiPH("carbon").load(tmp_path / "without.pt")
+
+
+def test_invalid_probabilities_stop_before_a_move_is_drawn(main_case):
+    job, context = main_case
+    giph = GiPH("carbon")
+    with torch.no_grad():
+        next(giph.agent.policy.parameters())[0] = float("nan")
+    with pytest.raises(InvalidNumbers, match="probabilities"):
+        giph.predict(job, context)
+
+
+def test_an_update_that_leaves_an_invalid_number_stops_training(main_case):
+    job, context = main_case
+    torch.manual_seed(0)
+    giph = GiPH("carbon")
+    step = giph.agent.optim.step
+
+    def overflowing_step():  # stands in for an update whose numbers overflow
+        step()
+        with torch.no_grad():
+            next(giph.agent.policy.parameters())[0] = float("inf")
+
+    giph.agent.optim.step = overflowing_step
+    with pytest.raises(InvalidNumbers, match="update"):
+        giph.train([(job, context)])

@@ -19,7 +19,7 @@ from carbon_offloading.data.sites import main_setup  # noqa: E402
 from carbon_offloading.experiments.cases import sized  # noqa: E402
 from carbon_offloading.experiments.training_cases import ALPHAS, Draw  # noqa: E402
 from carbon_offloading.methods.giph import train as training  # noqa: E402
-from carbon_offloading.methods.giph.method import GiPH  # noqa: E402
+from carbon_offloading.methods.giph.method import GiPH, InvalidNumbers  # noqa: E402
 from carbon_offloading.workloads import daggen  # noqa: E402
 
 # an E0 design-time job in a training hour
@@ -118,3 +118,44 @@ def test_the_log_is_cut_back_to_the_saved_run(tmp_path):
     path.write_text('{"run": 0, "mean_gain": 0.1}\n{"run": 1}\n{"run": 2}\n{"run": 3}\n{"ru')  # cut off mid-write
     training.keep_log(path, done=2)
     assert [json.loads(line)["run"] for line in open(path)] == [0, 1, 2]
+
+
+def test_a_training_ends_at_its_first_invalid_number_and_keeps_its_best_check(tmp_path, monkeypatch):
+    gains = iter([0.2, 1.0, 0.5])  # checks after 0, 2 and 4 runs
+    monkeypatch.setattr(training, "validate", lambda giph, cases: {"mean_gain": next(gains)})
+    torch.manual_seed(0)
+    giph = GiPH("carbon")
+    learn, calls = giph.train, []
+
+    def train(cases):  # run 5's update leaves an invalid number
+        calls.append(len(calls) + 1)
+        if calls[-1] == 5:
+            raise InvalidNumbers("GiPH's network after a learning update")
+        return learn(cases)
+
+    giph.train = train
+    outcome = training.train(giph, iter(DRAWS), [DRAW], load_carbon(), load_rtt(), runs=6, check_every=2, patience=5,
+                             resume_every=1, out=tmp_path, settings={}, session={})
+    assert outcome["runs"] == 5 and outcome["best"] == {"run": 2, "mean_gain": 1.0}
+    assert outcome["invalid_numbers"] == {"run": 5, "during": "a training run",
+                                          "in": "GiPH's network after a learning update"}
+    assert json.loads(open(tmp_path / "log.jsonl").readlines()[-1]) == {"run": 5,
+                                                                        "invalid_numbers": outcome["invalid_numbers"]}
+    assert torch.load(tmp_path / "resume.pt")["progress"]["done"] == 4  # nothing after the invalid number is saved
+
+
+def test_invalid_numbers_in_a_check_end_the_training_too(tmp_path, monkeypatch):
+    results = iter([{"mean_gain": 0.2}, InvalidNumbers("GiPH's move probabilities")])
+
+    def validate(giph, cases):
+        result = next(results)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(training, "validate", validate)
+    torch.manual_seed(0)
+    outcome = training.train(GiPH("carbon"), iter(DRAWS), [DRAW], load_carbon(), load_rtt(), runs=6, check_every=2,
+                             patience=5, resume_every=1, out=tmp_path, settings={}, session={})
+    assert outcome["runs"] == 2 and outcome["best"] == {"run": 0, "mean_gain": 0.2}
+    assert outcome["invalid_numbers"] == {"run": 2, "during": "a check", "in": "GiPH's move probabilities"}

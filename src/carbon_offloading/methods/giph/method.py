@@ -4,7 +4,9 @@ The agent (placement_rl/placement_agent.py, PlacementAgent) is GiPH's two-way me
 features and its softmax policy, trained by REINFORCE with Adam, at GiPH's default settings (main.py). Each test
 job gets two runs, seeded from the case, and keeps the better plan (docs/SCOPE.md 6.2, change 7). GiPH's module
 turns on PyTorch's anomaly detection, a debugging mode that changes no computed value; it is turned off again here,
-and a network holding an invalid number is never saved (change 8).
+and a network holding an invalid number is never saved (change 8). An invalid number (NaN or infinity) in GiPH's
+move probabilities, or in its network after a learning update, raises InvalidNumbers; a training ends there and
+keeps its best check (approved 2026-11-09).
 """
 import sys
 import time
@@ -30,6 +32,16 @@ GAMMA = 0.97
 TEST_RUNS = 2  # GiPH's num_testing_cases_repeat
 
 
+class InvalidNumbers(Exception):
+    """GiPH's numbers went invalid (NaN or infinity): its move probabilities, or its network after an update."""
+
+
+def refuse_invalid_probabilities(policy, inputs, probabilities) -> None:
+    """Checks the probabilities GiPH's policy returns, before a move is drawn from them."""
+    if not bool(torch.isfinite(probabilities).all()):
+        raise InvalidNumbers("GiPH's move probabilities")
+
+
 class GiPH(Method):
     """GiPH-carbon, or with objective "makespan" its carbon-blind twin."""
 
@@ -42,11 +54,23 @@ class GiPH(Method):
         self.device = torch.device(device)
         self.agent = PlacementAgent(node_inputs(carbon_change), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
                                     hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA)
+        self.agent.policy.register_forward_hook(refuse_invalid_probabilities)
+
+    def finite(self) -> bool:
+        """Whether every number in GiPH's network is finite."""
+        parameters = list(self.agent.embedding.parameters()) + list(self.agent.policy.parameters())
+        return all(bool(torch.isfinite(parameter).all()) for parameter in parameters)
 
     def train(self, cases: Iterable[Tuple[Job, Context]]) -> List[Run]:
-        """One learning run per (job, context), each ending with a policy update; returns the runs."""
-        return [run(self.agent, job, context, self.objective, learn=True, device=self.device,
-                    carbon_change=self.carbon_change) for job, context in cases]
+        """One learning run per (job, context), each ending with a policy update; returns the runs. Raises
+        InvalidNumbers once an update leaves an invalid number in the network."""
+        runs = []
+        for job, context in cases:
+            runs.append(run(self.agent, job, context, self.objective, learn=True, device=self.device,
+                            carbon_change=self.carbon_change))
+            if not self.finite():
+                raise InvalidNumbers("GiPH's network after a learning update")
+        return runs
 
     def predict(self, job: Job, context: Context) -> Plan:
         clock = time.perf_counter()
@@ -59,8 +83,7 @@ class GiPH(Method):
 
     def save(self, path: Path) -> None:
         """Refuses a network holding an invalid number (NaN or infinity)."""
-        parameters = list(self.agent.embedding.parameters()) + list(self.agent.policy.parameters())
-        if not all(bool(torch.isfinite(parameter).all()) for parameter in parameters):
+        if not self.finite():
             raise ValueError("GiPH's network holds an invalid number")
         torch.save({"embedding": self.agent.embedding.state_dict(), "policy": self.agent.policy.state_dict(),
                     "carbon_change": self.carbon_change}, path)
