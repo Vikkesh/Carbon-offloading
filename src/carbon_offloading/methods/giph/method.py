@@ -1,14 +1,13 @@
-"""GiPH behind the shared method interface (methods/interface.py), with GiPH's own learning agent, unmodified.
+"""GiPH behind the shared method interface (methods/interface.py), with GiPH's own learning agent.
 
 The agent (placement_rl/placement_agent.py, PlacementAgent) is GiPH's two-way message-passing network with edge
-features and its softmax policy, trained by REINFORCE with Adam, at GiPH's default settings (main.py). Each test
-job gets two runs, seeded from the case, and keeps the better plan (docs/SCOPE.md 6.2, change 7). GiPH's module
-turns on PyTorch's anomaly detection, a debugging mode that changes no computed value; it is turned off again here,
-and a network holding an invalid number is never saved (change 8). An invalid number (NaN or infinity) in GiPH's
-move probabilities, or in its network after a learning update, raises InvalidNumbers; a training ends there and
-keeps its best check (approved 2026-11-09).
+features and its softmax policy, trained by REINFORCE with Adam, at GiPH's default settings (main.py), with
+GiPH's return normalisation switched on (agent.py, docs/SCOPE.md 6.2, change 9). Each test job gets two runs,
+seeded from the case, and keeps the better plan (change 7). PyTorch's anomaly detection, which GiPH's module
+turns on, is off (agent.py), and a network holding an invalid number is never saved (change 8). An invalid
+number (NaN or infinity) in GiPH's move probabilities, or in its network after a learning update, raises
+InvalidNumbers; a training ends there and keeps its best check (approved 2026-11-09).
 """
-import sys
 import time
 from pathlib import Path
 from typing import Iterable, List, Tuple
@@ -17,13 +16,9 @@ import torch
 
 from ...workloads.job import Job
 from ..interface import Context, Method, Plan
+from .agent import Agent
 from .episode import OBJECTIVES, Run, run
 from .graph import EDGE_FEATURES, node_inputs
-
-sys.path.append(str(Path(__file__).resolve().parents[4] / "third_party" / "giph"))  # GiPH's top-level packages
-from placement_rl.placement_agent import PlacementAgent  # noqa: E402
-
-torch.autograd.set_detect_anomaly(False)
 
 OUTPUT_DIM = 10  # GiPH's defaults (main.py): embedding size, hidden size, learning rate, discount
 HIDDEN_DIM = 16
@@ -52,8 +47,8 @@ class GiPH(Method):
         self.name = "giph" if objective == "carbon" else "giph-carbon-blind"
         self.objective, self.carbon_change = objective, carbon_change
         self.device = torch.device(device)
-        self.agent = PlacementAgent(node_inputs(carbon_change), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
-                                    hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA)
+        self.agent = Agent(node_inputs(carbon_change), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
+                           hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA)
         self.agent.policy.register_forward_hook(refuse_invalid_probabilities)
 
     def finite(self) -> bool:

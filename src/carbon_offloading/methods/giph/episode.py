@@ -38,7 +38,7 @@ class Run:
 
 def run(agent, job: Job, context: Context, objective: str, learn: bool, device: torch.device,
         carbon_change: bool = True) -> Run:
-    """One run of `agent` (GiPH's PlacementAgent) on one job; with `learn`, the policy is updated at the end.
+    """One run of `agent` (GiPH's PlacementAgent, agent.py) on one job; with `learn`, the policy is updated at the end.
     `carbon_change` False leaves out the carbon "what if" input (the one comparison training)."""
     platform = context.platform
     order = priority_order(job, platform)
