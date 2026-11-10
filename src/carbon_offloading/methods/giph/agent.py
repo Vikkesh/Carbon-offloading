@@ -10,8 +10,10 @@ REINFORCE. Two changes, both in this subclass, so GiPH's file is unchanged:
   reinforcement_learning/reinforce.py);
 - the update also rewards spread-out move probabilities: an entropy bonus (Williams & Peng 1991) of weight 0.01,
   as in A3C (Mnih et al. 2016, section 8), over the run's moves.
-The rest of both functions is GiPH's code, less an except branch that can't be reached. GiPH's module turns on
-PyTorch's anomaly detection when it loads; it is turned off again here (change 8).
+The rest of both functions is GiPH's code, less an except branch that can't be reached. Each change can be turned
+off (normalise_returns False, entropy_weight 0), which gives GiPH's own update, for the original version's trainings
+(approved 2026-11-10). GiPH's module turns on PyTorch's anomaly detection when it loads; it is turned off again
+here (change 8).
 """
 import sys
 from pathlib import Path
@@ -34,8 +36,9 @@ def normalise(returns: torch.Tensor) -> torch.Tensor:
 class Agent(PlacementAgent):
     """GiPH's PlacementAgent, with `normalise` applied where GiPH's line 345 is and an entropy bonus in the update."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, normalise_returns: bool = True, entropy_weight: float = ENTROPY_WEIGHT, **kwargs):
         super().__init__(*args, **kwargs)
+        self.normalise_returns, self.entropy_weight = normalise_returns, entropy_weight
         self.entropies = []
 
     def op_dev_selection(self, g, action_dict, mask=None):
@@ -70,12 +73,14 @@ class Agent(PlacementAgent):
                         bk = sum(self.saved_rewards[:i + 1]) / len(self.saved_rewards[:i + 1])
                     returns[i] -= bk
 
-            returns = normalise(torch.tensor(returns, device=self.device))
+            returns = torch.tensor(returns, device=self.device)
+            if self.normalise_returns:
+                returns = normalise(returns)
 
             self.optim.zero_grad()
             for log_prob, R in zip(self.log_probs, returns):
                 policy_loss = policy_loss - log_prob * R
-            policy_loss = policy_loss - ENTROPY_WEIGHT * sum(self.entropies)
+            policy_loss = policy_loss - self.entropy_weight * sum(self.entropies)
             policy_loss.backward()
             self.optim.step()
 

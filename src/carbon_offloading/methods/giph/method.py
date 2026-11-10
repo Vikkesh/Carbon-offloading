@@ -16,7 +16,7 @@ import torch
 
 from ...workloads.job import Job
 from ..interface import Context, Method, Plan
-from .agent import Agent
+from .agent import ENTROPY_WEIGHT, Agent
 from .episode import OBJECTIVES, Run, run
 from .graph import EDGE_FEATURES, node_inputs
 
@@ -38,17 +38,20 @@ def refuse_invalid_probabilities(policy, inputs, probabilities) -> None:
 
 
 class GiPH(Method):
-    """GiPH-carbon, or with objective "makespan" its carbon-blind twin."""
+    """GiPH-carbon, or with objective "makespan" its carbon-blind twin. `normalise_returns` and `entropy_weight`
+    turn our two training changes on or off (agent.py)."""
 
     def __init__(self, objective: str, device: str = "cpu", learning_rate: float = LEARNING_RATE,
-                 carbon_change: bool = True):
+                 carbon_change: bool = True,
+                 normalise_returns: bool = True, entropy_weight: float = ENTROPY_WEIGHT):
         if objective not in OBJECTIVES:
             raise ValueError("objective must be one of {}".format(OBJECTIVES))
         self.name = "giph" if objective == "carbon" else "giph-carbon-blind"
         self.objective, self.carbon_change = objective, carbon_change
         self.device = torch.device(device)
         self.agent = Agent(node_inputs(carbon_change), len(EDGE_FEATURES), OUTPUT_DIM, self.device,
-                           hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA)
+                           hidden_dim=HIDDEN_DIM, lr=learning_rate, gamma=GAMMA,
+                           normalise_returns=normalise_returns, entropy_weight=entropy_weight)
         self.agent.policy.register_forward_hook(refuse_invalid_probabilities)
 
     def finite(self) -> bool:

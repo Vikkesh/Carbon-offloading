@@ -1,0 +1,27 @@
+{
+  "experiment": "GiPH's training with GiPH's original update (no return normalisation, no entropy bonus; docs/SCOPE.md section 18): round 1 ran on 2026-11-09 with that update, as configs/giph.json was then; round 2 trains seeds 1 and 2 at the chosen rates, and seed 0 without the carbon \"what if\" input at GiPH-carbon's chosen rate (approved 2026-11-10). Validation only for now",
+  "name": "giph-before-return-normalisation",
+  "runs": 20000,
+  "check_every": 1000,
+  "validation_per_workload": 300,
+  "patience": 5,
+  "resume_every": 100,
+  "threads": 1,
+  "return_normalisation": false,
+  "entropy_weight": 0.0,
+  "learning_rates": [
+    0.003,
+    0.01,
+    0.03
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "comparison_without_carbon_change": {
+    "objective": "carbon",
+    "learning_rate": 0.01,
+    "seed": 0
+  }
+}

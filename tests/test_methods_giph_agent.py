@@ -23,7 +23,7 @@ from carbon_offloading.experiments.cases import sized  # noqa: E402
 from carbon_offloading.methods.giph import agent as agents  # noqa: E402
 from carbon_offloading.methods.giph.episode import run  # noqa: E402
 from carbon_offloading.methods.giph.graph import EDGE_FEATURES, OptionGraph, node_inputs  # noqa: E402
-from carbon_offloading.methods.giph.method import GAMMA, HIDDEN_DIM, OUTPUT_DIM  # noqa: E402
+from carbon_offloading.methods.giph.method import GAMMA, HIDDEN_DIM, OUTPUT_DIM, GiPH  # noqa: E402
 from carbon_offloading.methods.heft import priority_order  # noqa: E402
 from carbon_offloading.methods.interface import Context  # noqa: E402
 from carbon_offloading.methods.whole_job import whole_job  # noqa: E402
@@ -39,10 +39,11 @@ def case():
     return job, Context(platform, site_intensity(platform, load_carbon(), 12), 0.008, 1.25, seed=7)
 
 
-def new(kind):
+def new(kind, **switches):
     """GiPH's agent or ours, at the same starting weights."""
     torch.manual_seed(0)
-    return kind(node_inputs(True), len(EDGE_FEATURES), OUTPUT_DIM, CPU, hidden_dim=HIDDEN_DIM, lr=0.01, gamma=GAMMA)
+    return kind(node_inputs(True), len(EDGE_FEATURES), OUTPUT_DIM, CPU, hidden_dim=HIDDEN_DIM, lr=0.01, gamma=GAMMA,
+                **switches)
 
 
 def after_one_learning_run(agent, case):
@@ -76,12 +77,20 @@ def test_normalise_by_hand():
     assert agents.normalise(torch.zeros(4)).tolist() == [0.0] * 4  # a run whose moves were all refused
 
 
-def test_the_update_is_giphs_own_apart_from_our_two_changes(case, monkeypatch):
+def test_with_both_changes_off_the_update_is_giphs_own(case):
     giphs = after_one_learning_run(new(agents.PlacementAgent), case)
-    assert any(not torch.equal(a, b) for a, b in zip(giphs, after_one_learning_run(new(agents.Agent), case)))
-    monkeypatch.setattr(agents, "normalise", lambda returns: returns)  # with both changes undone,
-    monkeypatch.setattr(agents, "ENTROPY_WEIGHT", 0.0)  # ours is GiPH's update exactly
-    assert all(torch.equal(a, b) for a, b in zip(giphs, after_one_learning_run(new(agents.Agent), case)))
+    original = new(agents.Agent, normalise_returns=False, entropy_weight=0.0)
+    assert all(torch.equal(a, b) for a, b in zip(giphs, after_one_learning_run(original, case)))
+    for switches in ({}, {"entropy_weight": 0.0}, {"normalise_returns": False}):  # both changes on, or either alone
+        changed = after_one_learning_run(new(agents.Agent, **switches), case)
+        assert any(not torch.equal(a, b) for a, b in zip(giphs, changed))
+
+
+def test_the_wrapper_passes_the_switches_on():
+    default = GiPH("carbon").agent
+    assert (default.normalise_returns, default.entropy_weight) == (True, agents.ENTROPY_WEIGHT)
+    agent = GiPH("carbon", normalise_returns=False, entropy_weight=0.0).agent
+    assert (agent.normalise_returns, agent.entropy_weight) == (False, 0.0)
 
 
 def test_each_move_keeps_the_entropy_of_its_probabilities(case):

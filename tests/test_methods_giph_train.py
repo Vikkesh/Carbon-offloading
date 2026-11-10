@@ -4,6 +4,7 @@ import dataclasses
 import itertools
 import json
 import random
+from pathlib import Path
 
 import numpy as np
 
@@ -159,3 +160,13 @@ def test_invalid_numbers_in_a_check_end_the_training_too(tmp_path, monkeypatch):
                              patience=5, resume_every=1, out=tmp_path, settings={}, session={})
     assert outcome["runs"] == 2 and outcome["best"] == {"run": 0, "mean_gain": 0.2}
     assert outcome["invalid_numbers"] == {"run": 2, "during": "a check", "in": "GiPH's move probabilities"}
+
+
+def test_every_giph_config_says_which_training_changes_are_on():
+    configs = Path(__file__).parents[1] / "configs"
+    for path in configs.glob("giph*.json"):
+        config = json.loads(path.read_text())
+        assert isinstance(config["return_normalisation"], bool) and config["entropy_weight"] >= 0, path.name
+    original = json.loads((configs / "giph-before-return-normalisation.json").read_text())
+    assert (original["return_normalisation"], original["entropy_weight"]) == (False, 0.0)
+    assert original["name"] == "giph-before-return-normalisation"  # where its round 1 is

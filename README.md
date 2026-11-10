@@ -131,7 +131,14 @@ A training whose numbers go invalid (NaN or infinity) ends there and keeps its b
 records where, under `invalid_numbers`. If the laptop is switched off or a training stops, run the same command
 again: finished trainings are skipped,
 and stopped ones carry on from their last save (at most 100 runs back) and end exactly as if they had never
-stopped. To start a training over, delete its folder. One training on its own:
+stopped. To start a training over, delete its folder. The original version (GiPH's own update, without our two training changes) has its own config, whose round 1 is
+the first round 1; its round 2 (seeds 1 and 2, validation only for now):
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph-before-return-normalisation.json --round 2 --processes 5
+```
+
+One training on its own:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph.py --config configs/giph.json \
