@@ -116,13 +116,16 @@ Each model's learning rate is chosen on seed 0, in two rounds of separate proces
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 1 --processes 4
-DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 2 --processes 4
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/train_giph_rounds.py --config configs/giph.json --round 2 --processes 5
 ```
 
 Round 1 trains seed 0 of GiPH-carbon and of the twin at learning rates 0.003, 0.01 and 0.03, plus one comparison
 training of GiPH-carbon without the carbon "what if" input (7 trainings). Round 2 first checks the comparison and
 stops if GiPH did better without the input; otherwise it picks each model's rate (`results/giph/learning_rates.json`)
-and trains seeds 1 and 2 at it (4 trainings). Four at a time is what the laptop's memory allows.
+and trains seeds 1 and 2 at it, plus GiPH-carbon's seed 0 at its chosen rate without the "what if" input (5
+trainings, at about 0.6 GB each). If the comparison training without the input did better, round 2 stops unless
+`configs/giph.json` records the author's decision (`author_decision`). At the end it compares the input at the chosen
+rate, and stops for the author if GiPH did better without it.
 
 A training whose numbers go invalid (NaN or infinity) ends there and keeps its best check; its `run.json`
 records where, under `invalid_numbers`. If the laptop is switched off or a training stops, run the same command

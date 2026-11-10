@@ -20,6 +20,7 @@
   "comparison_without_carbon_change": {
     "objective": "carbon",
     "learning_rate": 0.01,
-    "seed": 0
+    "seed": 0,
+    "author_decision": "Keep the input (2026-11-10): at 0.01 both trainings had collapsed by run 2,000, and the training without it was ahead by 0.25 points; the input is tested again at GiPH-carbon's chosen rate in round 2 (docs/SCOPE.md section 18)"
   }
 }
