@@ -154,6 +154,22 @@ in `results/giph-return-normalisation/`. At the cap, one training takes about
 7–13 hours on one core of the development laptop (cool to hot, from the 1 November trial's speeds), so all 11,
 four at a time, take about 1–1.7 days of running.
 
+### GiPH's runs-per-job check
+
+On the validation slice, each of the six final models makes ten runs per case, seeded as at test time, and the best of
+the first 1, 2, 5 and 10 runs is compared (`docs/SCOPE.md` §6.2, change 7). Run the six side by side in GiPH's
+environment, then summarise in the main one:
+
+```
+for t in carbon-lr0.003-seed0 carbon-lr0.003-seed1 carbon-lr0.003-seed2 makespan-lr0.003-seed0 makespan-lr0.003-seed1 makespan-lr0.003-seed2; do
+  DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_runs_per_job.py --config configs/giph.json --training $t &
+done; wait
+.venv/bin/python scripts/summarise_runs_per_job.py --results results/giph
+```
+
+This writes `results/giph/runs-per-job/` (one CSV and run record per model, and `summary.csv`), and says whether 5
+or 10 runs add more than half a point of median saving over 2, averaged over GiPH-carbon's seeds.
+
 ## Running an experiment
 
 If an experiment includes GiPH (`giph`, `giph-carbon-blind`), make its plans first, in GiPH's environment, from a

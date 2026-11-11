@@ -70,11 +70,16 @@ class GiPH(Method):
                 raise InvalidNumbers("GiPH's network after a learning update")
         return runs
 
+    def runs(self, job: Job, context: Context, count: int) -> List[Run]:
+        """`count` runs without learning, one after another from one seeding with the case's seed, as the test
+        procedure makes its two (change 7); each starts from the whole-job plan."""
+        torch.manual_seed(context.seed)
+        return [run(self.agent, job, context, self.objective, learn=False, device=self.device,
+                    carbon_change=self.carbon_change) for _ in range(count)]
+
     def predict(self, job: Job, context: Context) -> Plan:
         clock = time.perf_counter()
-        torch.manual_seed(context.seed)
-        runs = [run(self.agent, job, context, self.objective, learn=False, device=self.device,
-                    carbon_change=self.carbon_change) for _ in range(TEST_RUNS)]
+        runs = self.runs(job, context, TEST_RUNS)
         best = min(runs, key=lambda result: result.value)
         return Plan(best.placement, notes={"seconds": time.perf_counter() - clock,
                                            "refused_edits": float(sum(result.refused for result in runs))})

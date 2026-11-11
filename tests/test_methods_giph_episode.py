@@ -168,3 +168,18 @@ def test_an_update_that_leaves_an_invalid_number_stops_training(main_case):
     giph.agent.optim.step = overflowing_step
     with pytest.raises(InvalidNumbers, match="update"):
         giph.train([(job, context)])
+
+
+def test_the_first_two_of_ten_runs_are_the_test_procedures_two(main_case):
+    job, context = main_case
+    giph = GiPH("carbon")
+    ten, two = giph.runs(job, context, 10), giph.runs(job, context, 2)
+    assert all(np.array_equal(a.placement, b.placement) and a.value == b.value for a, b in zip(two, ten[:2]))
+    best_of_two = min(ten[:2], key=lambda result: result.value)
+    assert list(giph.predict(job, context).placement) == list(best_of_two.placement)
+    drawn = []
+    select = giph.agent.op_dev_selection
+    giph.agent.op_dev_selection = lambda g, options, mask: drawn.append(select(g, options, mask)) or drawn[-1]
+    giph.runs(job, context, 2)
+    edits = 2 * job.n_steps
+    assert len(drawn) == 2 * edits and drawn[:edits] != drawn[edits:]  # seeded once, so run 2 draws its own moves
