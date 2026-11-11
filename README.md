@@ -172,16 +172,26 @@ or 10 runs add more than half a point of median saving over 2, averaged over GiP
 
 ## Running an experiment
 
-If an experiment includes GiPH (`giph`, `giph-carbon-blind`), make its plans first, in GiPH's environment, from a
-trained model:
+GiPH is tested in E2 and E6b (`docs/SCOPE.md` §18, 2026-11-11). Its plans are made first, in GiPH's environment,
+one model at a time on six worker processes, with the approved list in `configs/giph-test-plans.json`: E2 for all
+nine tested models, E6b for the six final ones. This takes about 42 hours:
 
 ```
-DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_plans.py --config configs/<name>.json \
-  --model results/giph/carbon-lr<rate>-seed0/model.pt --objective carbon --workers 6
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_test_plans.py --config configs/giph-test-plans.json
 ```
 
-This writes `results/<name>/plans/giph.jsonl` (`giph-carbon-blind.jsonl` for the twin). Each plan is keyed by a
-fingerprint of the exact problem GiPH was given, so the runner scores it only on that case. Then:
+Each plan goes to `results/<experiment>/plans/<method>.jsonl`, under the model's name: `giph-seed<k>`,
+`giph-carbon-blind-seed<k>` or `giph-original-seed<k>`. Each plan is keyed by a fingerprint of the exact problem GiPH
+was given, so the runner scores it only on that case. If the laptop is switched off, run the same command again:
+finished plans are skipped, and the one that was stopped carries on from the cases already planned. One plan on its
+own:
+
+```
+DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_plans.py --config configs/e2.json \
+  --model results/giph/carbon-lr0.003-seed0/model.pt --objective carbon --name giph-seed0 --workers 6
+```
+
+Once the plans are made, add the methods' names to the experiment's config and run it:
 
 ```
 .venv/bin/python scripts/run_experiment.py --config configs/<name>.json

@@ -164,9 +164,11 @@ def test_invalid_numbers_in_a_check_end_the_training_too(tmp_path, monkeypatch):
 
 def test_every_giph_config_says_which_training_changes_are_on():
     configs = Path(__file__).parents[1] / "configs"
-    for path in configs.glob("giph*.json"):
-        config = json.loads(path.read_text())
-        assert isinstance(config["return_normalisation"], bool) and config["entropy_weight"] >= 0, path.name
+    trainings = [json.loads(path.read_text()) for path in sorted(configs.glob("giph*.json"))]
+    trainings = [config for config in trainings if "runs" in config]  # the training configs
+    assert len(trainings) == 3
+    for config in trainings:
+        assert isinstance(config["return_normalisation"], bool) and config["entropy_weight"] >= 0, config["name"]
     original = json.loads((configs / "giph-before-return-normalisation.json").read_text())
     assert (original["return_normalisation"], original["entropy_weight"]) == (False, 0.0)
     assert original["name"] == "giph-before-return-normalisation"  # where its round 1 is

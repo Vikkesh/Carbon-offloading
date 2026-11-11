@@ -3,17 +3,25 @@
 GiPH plans in its own Python 3.8 environment (docs/SCOPE.md 6.2) and writes one JSON line per case. Each line is
 keyed by a fingerprint of everything the method was given: the job, the setup, the hour's carbon intensity, the
 assumed network energy, the allowance and the case's seed. A plan is found only if the runner gives the method
-exactly the same problem, so a plan can never be scored against the wrong case.
+exactly the same problem, so a plan can never be scored against the wrong case. Each line also says which case
+it is (test set, position, job type and setup), so planning can carry on after a stop.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Set, Tuple
 
 import numpy as np
 
 from ..workloads.job import Job
 from .interface import Context, Method, Plan
+
+CASE_FIELDS = ("test_set", "position", "job_type", "setup")  # what identifies a test case
+# GiPH's tested models (docs/SCOPE.md section 18, test plans approved 2026-11-11): GiPH-carbon, its carbon-blind twin
+# and the original GiPH-carbon (GiPH's own update), each at seeds 0, 1 and 2
+GIPH_METHODS = tuple("{}-seed{}".format(model, seed) for model in ("giph", "giph-carbon-blind", "giph-original")
+                     for seed in (0, 1, 2))
 
 
 def fingerprint(job: Job, context: Context) -> str:
@@ -32,6 +40,20 @@ def plan_line(job: Job, context: Context, plan: Plan, about: Dict) -> str:
     """One stored plan; `about` says which case it is, for whoever reads the file."""
     return json.dumps(dict(about, key=fingerprint(job, context), placement=[int(site) for site in plan.placement],
                            notes=plan.notes))
+
+
+def planned_cases(path: Path) -> Set[Tuple]:
+    """The cases a plans file already holds, by CASE_FIELDS; a last line that a stop cut off mid-write is dropped
+    from the file, so planning can carry on by appending."""
+    if not path.exists():
+        return set()
+    lines = path.read_text().splitlines(keepends=True)
+    if lines and not lines[-1].endswith("\n"):
+        lines.pop()
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text("".join(lines))
+        os.replace(temporary, path)
+    return {tuple(json.loads(line)[field] for field in CASE_FIELDS) for line in lines}
 
 
 class StoredPlans(Method):
