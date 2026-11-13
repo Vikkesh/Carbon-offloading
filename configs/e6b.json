@@ -1,5 +1,5 @@
 {
-  "experiment": "E6b: E2 in each test case's random setup, for savings against the carbon gap within reach (docs/SCOPE.md section 7)",
+  "experiment": "E6b: E2 in each test case's random setup, for savings against the carbon gap within reach (docs/SCOPE.md section 7). GiPH's tested models are scored from their stored plans (docs/SCOPE.md section 18, test plans approved 2026-11-11), on 6 workers, as each worker holds every model's plans in memory",
   "name": "e6b",
   "test_sets": [
     "daggen",
@@ -17,10 +17,16 @@
     "random",
     "all-local",
     "all-nearest-edge",
-    "all-nearest-cloud"
+    "all-nearest-cloud",
+    "giph-seed0",
+    "giph-seed1",
+    "giph-seed2",
+    "giph-carbon-blind-seed0",
+    "giph-carbon-blind-seed1",
+    "giph-carbon-blind-seed2"
   ],
   "alpha": 1.25,
   "e_net": 0.008,
   "edge_cores": 8,
-  "workers": 12
+  "workers": 6
 }
