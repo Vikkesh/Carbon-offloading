@@ -5,9 +5,21 @@ with savings as fractions of each case's HEFT carbon, so every case counts equal
 be saved adds nothing to either. The median per-case gap between the two, in points, is reported alongside. The
 share is meaningful for methods that keep the allowance; methods that ignore it can exceed 100%.
 """
+from typing import Dict, Tuple
+
 import pandas as pd
 
 KEYS = ["test_set", "position", "job_type", "setup"]
+CONDITION = ("alpha", "e_net", "edge_cores", "removed_zones", "setup_size")  # what two compared runs must share
+
+
+def condition(config: Dict) -> Tuple:
+    """A run's condition, from the config its run.json recorded. Runs recorded before network energy became one
+    value per condition (commit 1e2d4ce, 2026-11-07) give it as plan_e_net and score_e_net; when the two are equal,
+    as in every run made, they are that one value."""
+    if "e_net" not in config and config.get("plan_e_net") == config.get("score_e_net"):
+        config = dict(config, e_net=config.get("plan_e_net"))
+    return tuple(config.get(key) for key in CONDITION)
 
 
 def share_of_optimum(rows: pd.DataFrame, optimum: pd.DataFrame) -> pd.DataFrame:
