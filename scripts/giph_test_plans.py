@@ -1,4 +1,4 @@
-"""Make GiPH's approved test plans one after another (docs/SCOPE.md section 18, approved 2026-11-11).
+"""Make GiPH's approved test plans one after another (docs/SCOPE.md section 18, approved 2026-11-11 and 2026-11-13).
 
 configs/giph-test-plans.json lists each plan: the experiment's config, the method's name, the trained model and its
 objective. Each is made by scripts/giph_plans.py on the config's number of worker processes. Run again after a stop,

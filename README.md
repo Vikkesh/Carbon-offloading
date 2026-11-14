@@ -55,11 +55,13 @@ GiPH, the learned method, needs Python 3.8 with PyTorch 1.13 and DGL 0.9.1, so i
 `.uv/` (not committed). The commands are at the top of `requirements-giph.txt` (CPU build of PyTorch, about
 1.2 GB in all). GiPH's code imports our simulator from `src/` unchanged. Run GiPH code with
 `DGLBACKEND=pytorch` set, so DGL doesn't write a config file into your home folder. To check our simulator
-under Python 3.8:
+under Python 3.8, leaving out the tests that need ortools or pandas, which only the main environment has:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python -m pytest -p no:cacheprovider \
-  --ignore=tests/test_methods_exact.py --ignore=tests/test_analysis_summary.py --ignore=tests/test_experiments_runner.py
+  --ignore=tests/test_methods_exact.py --ignore=tests/test_analysis_summary.py --ignore=tests/test_experiments_runner.py \
+  --ignore=tests/test_analysis_carbon_gap.py --ignore=tests/test_analysis_giph_runs.py \
+  --ignore=tests/test_analysis_optimum.py --ignore=tests/test_analysis_sizes.py
 ```
 
 ## Step 1: data pipeline
@@ -172,9 +174,9 @@ or 10 runs add more than half a point of median saving over 2, averaged over GiP
 
 ## Running an experiment
 
-GiPH is tested in E2 and E6b (`docs/SCOPE.md` §18, 2026-11-11). Its plans are made first, in GiPH's environment,
-one model at a time on six worker processes, with the approved list in `configs/giph-test-plans.json`: E2 for all
-nine tested models, E6b for the six final ones. This takes about 42 hours:
+GiPH is tested in E2 and E6b (`docs/SCOPE.md` §18, 2026-11-11 and 2026-11-13). Its plans are made first, in GiPH's
+environment, one model at a time on six worker processes, with the approved list in `configs/giph-test-plans.json`:
+E2 and E6b for all nine tested models. This takes about 43 hours:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python scripts/giph_test_plans.py --config configs/giph-test-plans.json

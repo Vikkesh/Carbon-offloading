@@ -1,5 +1,5 @@
 {
-  "experiment": "GiPH's test plans (docs/SCOPE.md section 18, approved 2026-11-11): E2 and E6b for the six final models (GiPH-carbon and its carbon-blind twin, seeds 0, 1 and 2, at 0.003), and E2 for the original GiPH-carbon's three seeds (at 0.03); two runs per job (section 6.2, change 7)",
+  "experiment": "GiPH's test plans (docs/SCOPE.md section 18, approved 2026-11-11): E2 and E6b for the six final models (GiPH-carbon and its carbon-blind twin, seeds 0, 1 and 2, at 0.003), and E2 for the original GiPH-carbon's three seeds (at 0.03), with its E6b plans approved on 2026-11-13; two runs per job (section 6.2, change 7)",
   "workers": 6,
   "plans": [
     {
@@ -91,6 +91,24 @@
       "name": "giph-carbon-blind-seed2",
       "model": "results/giph/makespan-lr0.003-seed2/model.pt",
       "objective": "makespan"
+    },
+    {
+      "config": "configs/e6b.json",
+      "name": "giph-original-seed0",
+      "model": "results/giph-before-return-normalisation/carbon-lr0.03-seed0/model.pt",
+      "objective": "carbon"
+    },
+    {
+      "config": "configs/e6b.json",
+      "name": "giph-original-seed1",
+      "model": "results/giph-before-return-normalisation/carbon-lr0.03-seed1/model.pt",
+      "objective": "carbon"
+    },
+    {
+      "config": "configs/e6b.json",
+      "name": "giph-original-seed2",
+      "model": "results/giph-before-return-normalisation/carbon-lr0.03-seed2/model.pt",
+      "objective": "carbon"
     }
   ]
 }

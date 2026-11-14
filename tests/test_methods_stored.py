@@ -47,9 +47,8 @@ def test_planned_cases_carry_on_after_a_stop(tmp_path):
 def test_the_approved_test_plans():
     config = json.loads((Path(__file__).parents[1] / "configs" / "giph-test-plans.json").read_text())
     plans = {(plan["config"], plan["name"]): plan for plan in config["plans"]}
-    final = [name for name in GIPH_METHODS if not name.startswith("giph-original")]
-    assert set(plans) == ({("configs/e2.json", name) for name in GIPH_METHODS}
-                          | {("configs/e6b.json", name) for name in final})
+    assert set(plans) == {(experiment, name) for experiment in ("configs/e2.json", "configs/e6b.json")
+                          for name in GIPH_METHODS}
     folders = {"giph": ("results/giph/carbon-lr0.003", "carbon"),
                "giph-carbon-blind": ("results/giph/makespan-lr0.003", "makespan"),
                "giph-original": ("results/giph-before-return-normalisation/carbon-lr0.03", "carbon")}
