@@ -47,6 +47,7 @@ def main():
     made = {
         "main_comparison": tables.main_comparison(summaries, SETTINGS),
         "c1": tables.c1(summaries["E2"], cases["E2"]),
+        "critical_path": tables.critical_path(summaries["E2"]),
         "c2": tables.c2({0.0: read("e3-enet0"), 0.008: summaries["E2"], 0.06: read("e3-enet0.06")}),
         "c2_break_even": read("break-even"),
         "c3_share": tables.c3_share(read("e2", "share_of_optimum.csv")),

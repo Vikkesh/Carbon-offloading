@@ -4,8 +4,8 @@ Each method keeps one colour in every figure, taken in order from a reference pa
 readers (blue, orange, aqua, yellow, magenta, green, violet); every figure's set of colours passes the palette
 checks (dev_logs/methods.md, section 23). Lines are 1.5 pt with markers ringed in the surface colour, grids are
 solid hairlines, text is in ink colours and never a series colour, and every figure has a table with its numbers
-(analysis/tables.py). Savings are in percent of HEFT's carbon; GiPH's seeds are shown as their mean with the lowest
-and highest (SCOPE.md section 7).
+(analysis/tables.py). Savings are in percent of HEFT's carbon. GiPH's seeds are shown as their mean with the lowest
+and highest, each separately in F7 and F8, and pooled in F1's distribution (SCOPE.md section 7).
 """
 import json
 from pathlib import Path
@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .tables import HEADLINE, RULE, by_model, model_of, percent
+from .tables import critical_path as critical_path_table
 
 COLOURS = {RULE: "#2a78d6", "giph": "#eb6834", "whole-job": "#1baf7a", "slack-greedy": "#eda100",
            "carbon-greedy": "#e87ba4", "exact-optimum": "#008300", "giph-carbon-blind": "#6250d6"}
@@ -63,15 +64,6 @@ def medians(summaries: Dict[float, pd.DataFrame], test_set: str, setting: str = 
                        & (summary["job_type"] == job_type)]
         parts.append(by_model(rows, ["median_saving"]).assign(x=x))
     return percent(pd.concat(parts, ignore_index=True), ["median_saving", "lowest", "highest"])
-
-
-def critical_split(summary: pd.DataFrame, test_set: str) -> pd.DataFrame:
-    """Per method: its mean saving split into the parts from steps on and off HEFT's critical path (percent of HEFT's
-    carbon; SCOPE.md 5.4, "Saving split by step"), with GiPH's seeds pooled."""
-    rows = summary[(summary["test_set"] == test_set) & (summary["setting"] == "main") & (summary["job_type"] == "all")]
-    split = by_model(rows, ["mean_saving", "mean_saving_off_critical"])
-    return split.assign(off=100 * split["mean_saving_off_critical"],
-                        on=100 * (split["mean_saving"] - split["mean_saving_off_critical"]))
 
 
 def gap_medians(gap: pd.DataFrame, test_set: str, groups: int = 5) -> pd.DataFrame:
@@ -305,21 +297,27 @@ def training(runs: Dict[str, Dict[str, Sequence[Path]]]):
     return fig
 
 
-def critical_path(summary: pd.DataFrame, models: Sequence[str]):
-    """F8 (C1's W): each method's mean saving split into steps on and off HEFT's critical path, off-critical share
-    at the bar's end."""
-    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.4), sharey=True)
+def method_label(method: str) -> str:
+    """A method's name, with the seed for a GiPH seed."""
+    model = model_of(method)
+    return NAMES[model] + (", seed " + method.rsplit("-seed", 1)[1] if model != method else "")
+
+
+def critical_path(summary: pd.DataFrame, methods: Sequence[str]):
+    """F8 (C1's W): each method's mean saving split into steps on and off HEFT's critical path, each GiPH seed on its
+    own bar, with the share off the path at the bar's end (the numbers: tables.critical_path)."""
+    table = critical_path_table(summary)
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.1), sharey=True)
     for ax, test_set in zip(axes, HEADLINE):
-        split = critical_split(summary, test_set).set_index("model").loc[list(models)]
-        where = np.arange(len(models))
+        split = table[table["test_set"] == test_set].set_index("method").loc[list(methods)]
+        where = np.arange(len(methods))
         ax.barh(where, split["on"], height=0.45, color=AXIS, edgecolor=SURFACE, linewidth=1.5, label="on the path")
         ax.barh(where, split["off"], left=split["on"], height=0.45, color=SECOND_INK, edgecolor=SURFACE,
                 linewidth=1.5, label="off the path")
-        for y, (on, off) in enumerate(zip(split["on"], split["off"])):
-            ax.text(on + off + 1, y, "{:.0f}% off the path".format(100 * off / (on + off)), va="center",
-                    color=SECOND_INK, fontsize=7)
+        for y, (total, share) in enumerate(zip(split["mean_saving"], split["off_share"])):
+            ax.text(total + 1, y, "{:.0f}% off the path".format(share), va="center", color=SECOND_INK, fontsize=7)
         ax.set_yticks(where)
-        ax.set_yticklabels([NAMES[m] + (" (mean of 3 seeds)" if m == "giph" else "") for m in models])
+        ax.set_yticklabels([method_label(m) for m in methods])
         ax.set_xlim(0, 100)
         ax.grid(axis="y", visible=False)
         ax.grid(axis="x", color=GRID, linewidth=0.6)

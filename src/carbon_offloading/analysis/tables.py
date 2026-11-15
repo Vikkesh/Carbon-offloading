@@ -79,6 +79,16 @@ def c1(summary: pd.DataFrame, cases: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def critical_path(summary: pd.DataFrame) -> pd.DataFrame:
+    """C1's [W] per test set and method, each GiPH seed on its own row: the mean saving, the parts of it from steps on
+    and off HEFT's critical path, and the share off it (percent; SCOPE.md 5.4, "Saving split by step")."""
+    rows = headline(summary, "main")
+    return pd.DataFrame(dict(test_set=rows["test_set"], method=rows["method"], mean_saving=100 * rows["mean_saving"],
+                             on=100 * (rows["mean_saving"] - rows["mean_saving_off_critical"]),
+                             off=100 * rows["mean_saving_off_critical"], off_share=100 * rows["off_critical_share"])
+                        ).reset_index(drop=True)
+
+
 def c2(summaries: Dict[float, pd.DataFrame]) -> pd.DataFrame:
     """C2 per test set and slack-greedy: the median saving at each network-energy value (kWh/GB), and the largest
     change between them, in points."""

@@ -57,7 +57,8 @@ def main():
                      "original": trainings("giph-before-return-normalisation", "carbon", "0.03")},
             "giph-carbon-blind": {"ours": trainings("giph", "makespan", "0.003"),
                                   "original": trainings("giph-before-return-normalisation", "makespan", "0.003")}}),
-        "f8_critical_path": figures.critical_path(e2, MAIN),
+        "f8_critical_path": figures.critical_path(e2, [RULE, "giph-seed0", "giph-seed1", "giph-seed2", "whole-job",
+                                                       "slack-greedy"]),
     }
     for name, figure in made.items():
         figure.savefig(OUT / (name + ".pdf"))

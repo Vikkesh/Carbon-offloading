@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import pytest
 
-from carbon_offloading.analysis.figures import checks, critical_split, gap_medians, medians, quantile_curve
+from carbon_offloading.analysis.figures import checks, gap_medians, medians, method_label, quantile_curve
 from carbon_offloading.analysis.tables import RULE
 
 SEEDS = ["giph-seed0", "giph-seed1", "giph-seed2"]
@@ -31,12 +31,9 @@ def test_medians_per_condition_pool_the_seeds():
     assert giph["seeds"] == 3
 
 
-def test_critical_split_by_hand():
-    # a mean saving of 60% of HEFT's carbon, 40 points of it from steps off the critical path
-    summary = rows({RULE: dict(median_saving=0.65, mean_saving=0.60, mean_saving_off_critical=0.40)},
-                   test_set="daggen", setting="main", job_type="all")
-    row = critical_split(summary, "daggen").iloc[0]
-    assert (row["on"], row["off"]) == pytest.approx((20.0, 40.0))
+def test_method_labels_name_each_seed():
+    assert method_label("giph-seed1") == "GiPH-carbon, seed 1"
+    assert method_label(RULE) == "slack-greedy from the whole-job plan"
 
 
 def test_gap_medians_per_group_pool_the_seeds():

@@ -4,8 +4,8 @@ import json
 import pandas as pd
 import pytest
 
-from carbon_offloading.analysis.tables import (RULE, by_model, c1, c2, c3_verdict, gain_over_whole_job, model_of,
-                                               optimum_record, training, verdict)
+from carbon_offloading.analysis.tables import (RULE, by_model, c1, c2, c3_verdict, critical_path, gain_over_whole_job,
+                                               model_of, optimum_record, training, verdict)
 
 
 def summary(rows, setting="main"):
@@ -64,6 +64,20 @@ def test_c1_by_hand():
     assert (row["x"], row["x_prime"], row["whole_job"]) == pytest.approx((70.0, 40.0, 66.0))
     assert row["z"] == pytest.approx(4.0) and (row["improved"], row["tied"]) == (50.0, 50.0)
     assert (row["w"], row["w_prime"]) == pytest.approx((60.0, 80.0))
+
+
+def test_critical_path_split_keeps_each_seed():
+    # the rule: a mean saving of 60% of HEFT's carbon, 40 points of it from steps off the critical path; two seeds
+    # stay on their own rows
+    split = critical_path(summary([
+        dict(test_set="daggen", method=RULE, mean_saving=0.60, mean_saving_off_critical=0.40, off_critical_share=2 / 3),
+        dict(test_set="daggen", method="giph-seed0", mean_saving=0.50, mean_saving_off_critical=0.35,
+             off_critical_share=0.7),
+        dict(test_set="daggen", method="giph-seed1", mean_saving=0.70, mean_saving_off_critical=0.49,
+             off_critical_share=0.7)])).set_index("method")
+    assert split.loc[RULE, ["mean_saving", "on", "off", "off_share"]].tolist() == pytest.approx([60, 20, 40, 200 / 3])
+    assert split.loc["giph-seed1", ["on", "off"]].tolist() == pytest.approx([21, 49])
+    assert len(split) == 3
 
 
 def test_c2_change_across_network_energy():
