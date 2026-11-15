@@ -214,7 +214,10 @@ the exact optimum alone on its small-job set, so they never need re-running when
 band (`alibaba_by_size.csv`). For C3, `scripts/summarise_optimum.py --results results/<name> --optimum
 results/<name>-optimum` writes each method's share of the optimum (`share_of_optimum.csv`). For C2,
 `scripts/break_even.py` writes the break-even network energy of each job type's steps on E2's daggen and Alibaba
-test cases in the main setup (`results/break-even/summary.csv`, with its `run.json`). Results go to `results/<name>/`:
+test cases in the main setup (`results/break-even/summary.csv`, with its `run.json`). For C4,
+`scripts/optimum_plans.py --config configs/e2-optimum.json` stores the exact optimum's plans for its small-job set
+(`results/e2-optimum/plans/exact-optimum.jsonl`, about 80 minutes on two workers); run again after a stop, it
+carries on. Results go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
