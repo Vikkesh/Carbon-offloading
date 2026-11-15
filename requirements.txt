@@ -1,16 +1,23 @@
 # Main environment (.venv, Python 3.12). Exact versions for reproducibility.
 # Install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .
 absl-py==2.5.1
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.68.0
 immutabledict==4.3.1
 iniconfig==2.3.0
+kiwisolver==1.5.1
+matplotlib==3.10.9
 networkx==3.7
 numpy==2.5.3
 ortools==9.15.6755
 packaging==26.3
 pandas==3.1.0
+pillow==13.0.0
 pluggy==1.6.0
 protobuf==6.33.6
 Pygments==2.21.0
+pyparsing==3.3.3
 pytest==9.1.1
 python-dateutil==3.0.0
 six==1.17.0

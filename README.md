@@ -20,6 +20,7 @@ src/carbon_offloading/
                GiPH with its carbon-blind twin (methods/giph/, run in GiPH's environment; their plans are read
                back through methods/stored.py)
   experiments/ training/test split, test cases, GiPH's training cases, job-size calibration, the runner
+  analysis/    summaries of results, the claims' numbers (C1 to C4), and the paper's tables and figures
   parameters.py  model values from docs/SCOPE.md §5.3, each with its source
 scripts/       entry points (fetch data, build daggen, repair Alibaba call graphs, run experiments)
 configs/       experiment configs
@@ -55,14 +56,16 @@ GiPH, the learned method, needs Python 3.8 with PyTorch 1.13 and DGL 0.9.1, so i
 `.uv/` (not committed). The commands are at the top of `requirements-giph.txt` (CPU build of PyTorch, about
 1.2 GB in all). GiPH's code imports our simulator from `src/` unchanged. Run GiPH code with
 `DGLBACKEND=pytorch` set, so DGL doesn't write a config file into your home folder. To check our simulator
-under Python 3.8, leaving out the tests that need ortools or pandas, which only the main environment has:
+under Python 3.8, leaving out the tests that need ortools, pandas or matplotlib, which only the main environment
+has:
 
 ```
 DGLBACKEND=pytorch .venv-giph/bin/python -m pytest -p no:cacheprovider \
   --ignore=tests/test_methods_exact.py --ignore=tests/test_analysis_summary.py --ignore=tests/test_experiments_runner.py \
   --ignore=tests/test_analysis_break_even.py --ignore=tests/test_analysis_carbon_gap.py \
-  --ignore=tests/test_analysis_giph_runs.py --ignore=tests/test_analysis_optimum.py \
-  --ignore=tests/test_analysis_practical_rule.py --ignore=tests/test_analysis_sizes.py
+  --ignore=tests/test_analysis_figures.py --ignore=tests/test_analysis_giph_runs.py \
+  --ignore=tests/test_analysis_optimum.py --ignore=tests/test_analysis_practical_rule.py \
+  --ignore=tests/test_analysis_sizes.py --ignore=tests/test_analysis_tables.py
 ```
 
 ## Step 1: data pipeline
@@ -223,9 +226,23 @@ go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
+## Tables and figures
+
+Once the experiments and the summaries above have run, two scripts make every table and figure of the paper from
+the result files alone (`docs/SCOPE.md` §18, 2026-11-16):
+
+```
+.venv/bin/python scripts/make_tables.py     # results/paper/tables/*.csv, about 15 s
+.venv/bin/python scripts/make_figures.py    # results/paper/figures/*.pdf and *.png, about 5 s
+```
+
+The tables give savings and shares in percent, with GiPH's seeds as their mean and their lowest and highest, and
+every seed in `giph_seeds.csv`. Each figure's numbers are in the tables. Each method keeps one colour in every
+figure.
+
 ## Status
 
-Steps 1 to 5 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline, the E0 quick checks, the
-environment, the simple methods, the exact optimum, the evaluation harness and E1. In step 6, GiPH and its
-carbon-blind twin are built and tested (`dev_logs/giph.md`), with their training settings and the laptop run
-plan decided; round 1 of their training is next.
+Steps 1 to 6 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline, the E0 quick checks, the
+environment, the simple methods, the exact optimum, the evaluation harness, E1, and GiPH with its carbon-blind
+twin, trained and tested (`dev_logs/giph.md`). In step 7, E2 to E9 have run, the claims' numbers are computed,
+and the tables and figures are made by the two scripts above. Step 8, the final documents, is next.
