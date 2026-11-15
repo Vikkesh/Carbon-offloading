@@ -62,7 +62,7 @@ DGLBACKEND=pytorch .venv-giph/bin/python -m pytest -p no:cacheprovider \
   --ignore=tests/test_methods_exact.py --ignore=tests/test_analysis_summary.py --ignore=tests/test_experiments_runner.py \
   --ignore=tests/test_analysis_break_even.py --ignore=tests/test_analysis_carbon_gap.py \
   --ignore=tests/test_analysis_giph_runs.py --ignore=tests/test_analysis_optimum.py \
-  --ignore=tests/test_analysis_sizes.py
+  --ignore=tests/test_analysis_practical_rule.py --ignore=tests/test_analysis_sizes.py
 ```
 
 ## Step 1: data pipeline
@@ -217,7 +217,9 @@ results/<name>-optimum` writes each method's share of the optimum (`share_of_opt
 test cases in the main setup (`results/break-even/summary.csv`, with its `run.json`). For C4,
 `scripts/optimum_plans.py --config configs/e2-optimum.json` stores the exact optimum's plans for its small-job set
 (`results/e2-optimum/plans/exact-optimum.jsonl`, about 80 minutes on two workers); run again after a stop, it
-carries on. Results go to `results/<name>/`:
+carries on. Then `scripts/practical_rule.py --results results/e2-optimum` writes the share of the optimum's saving
+that the steps passing C4's rule carry (`practical_rule.csv`, with ρ*'s quartiles in `practical_rule.json`). Results
+go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
 
