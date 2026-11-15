@@ -25,7 +25,7 @@ from carbon_offloading.data.sites import DEVICE, main_setup
 from carbon_offloading.env.carbon import site_intensity
 from carbon_offloading.env.platform import build_platform
 from carbon_offloading.experiments.cases import build_cases, case_sites, held_out_hours
-from carbon_offloading.experiments.record import ROOT, run_record
+from carbon_offloading.experiments.record import run_record
 from carbon_offloading.methods.stored import CASE_FIELDS
 
 BYTES_PER_MB = 1e6
@@ -63,7 +63,7 @@ def main():
                         {"numpy": np.__version__, "pandas": pd.__version__})
     record["rho_star_s_per_mb"] = {"q25": q25 * BYTES_PER_MB, "median": rho * BYTES_PER_MB, "q75": q75 * BYTES_PER_MB}
     (folder / "practical_rule.json").write_text(json.dumps(record, indent=2) + "\n")
-    print("saved:", (folder / "practical_rule.csv").relative_to(ROOT))
+    print("saved:", folder / "practical_rule.csv")
 
 
 if __name__ == "__main__":
