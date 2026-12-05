@@ -240,9 +240,3 @@ The tables give savings and shares in percent, with GiPH's seeds as their mean a
 every seed in `giph_seeds.csv`. Each figure's numbers are in the tables. Each method keeps one colour in every
 figure.
 
-## Status
-
-Steps 1 to 6 of the build order (`docs/SCOPE.md` §16) are done: the data pipeline, the E0 quick checks, the
-environment, the simple methods, the exact optimum, the evaluation harness, E1, and GiPH with its carbon-blind
-twin, trained and tested (`dev_logs/giph.md`). In step 7, E2 to E9 have run, the claims' numbers are computed,
-and the tables and figures are made by the two scripts above. Step 8, the final documents, is next.
