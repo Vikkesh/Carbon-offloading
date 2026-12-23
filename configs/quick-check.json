@@ -1,0 +1,11 @@
+{
+  "experiment": "Quick check for readers: the main comparison (E2) on its daggen cases, without GiPH and the exact optimum. Needs neither the Alibaba call graphs nor GiPH's environment",
+  "name": "quick-check",
+  "test_sets": ["daggen"],
+  "setups": ["main"],
+  "methods": ["heft", "slack-greedy", "slack-greedy-whole-job", "whole-job", "carbon-greedy", "random", "all-local", "all-nearest-edge", "all-nearest-cloud"],
+  "alpha": 1.25,
+  "e_net": 0.008,
+  "edge_cores": 8,
+  "workers": 4
+}
