@@ -97,7 +97,7 @@ Values are set in `src/carbon_offloading/parameters.py` and `src/carbon_offloadi
 | Phone cores | 2 fast cores | MediaTek Dimensity 700 |
 | Phone CPU power | 1.5 W per busy core | Halpern, Zhu and Reddi, HPCA 2016 |
 | Phone radio power | 1.536 W sending, 1.25 W receiving | Liu and Choi, POMACS 2023, Table 4 |
-| Phone bandwidth | 15 Mbps up, 60 Mbps down | Ofcom, UK home broadband performance 2022 |
+| Phone bandwidth | 15 Mbps up, 60 Mbps down | Ofcom, UK home broadband performance: median download 59.4 Mbps in March 2022, median upload 10.7 Mbps in March 2022 and 18.4 Mbps in March 2023 |
 | Bandwidth between sites | 10 Gbps | Phanekham et al., GLOBECOM 2022 and IEEE Transactions on Networking 2025 |
 | Edge capacity | 8 cores, varied to 2 and 32 | Assumption, varied in E5 |
 | Job types | Communication-to-computation ratio 0.1, 1 and 10 | Values from the HEFT paper |
