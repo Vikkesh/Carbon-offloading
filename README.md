@@ -1,11 +1,71 @@
-# carbon_offloading
+# Carbon-aware placement of interactive job steps
 
-How much operational carbon can latency-bound applications save by placing their individual
-steps across nearby edge sites and cloud regions in Europe, once network energy is counted, and
-does a learned placement policy (GiPH) beat a simple slack-based rule?
+Code, results and trained models for the paper *Carbon-Aware Placement of Interactive Job Steps Across Edge Devices
+and Cloud*.
 
-The plan of record, every parameter with its source, and a glossary of all terms are in
-[`docs/SCOPE.md`](docs/SCOPE.md). Deferred ideas are in [`docs/FUTURE_WORK.md`](docs/FUTURE_WORK.md).
+An interactive request, such as opening a product page, is a job of 10 to 50 dependent steps. This project asks how
+much operational carbon is saved by choosing a site for every step, across a phone, five edge sites and five cloud
+regions in Europe. Every plan has to finish within 1.25 times the makespan of HEFT, the standard fast schedule, and the
+energy of moving data is counted.
+
+## Main results
+
+Median carbon saving against HEFT on 2,712 unseen test hours (8,136 cases per workload):
+
+| Method | Synthetic jobs (daggen) | Real call graphs (Alibaba) | Within the latency limit |
+|---|---|---|---|
+| **Slack-greedy from the whole-job plan** | **65.5%** | **76.1%** | 100% / 100% |
+| GiPH-carbon, learned (mean of 3 seeds) | 64.7% | 75.3% | 100% / 100% |
+| Whole job on the greenest site | 61.8% | 74.4% | 100% / 100% |
+| Slack-greedy from HEFT's plan | 37.1% | 36.8% | 100% / 100% |
+
+On small jobs, slack-greedy from the whole-job plan reaches 89.5% (10 steps) and 88.6% (15 steps) of the saving of a
+proven optimum. It plans a 20-step job in a median of 34 ms.
+
+## Reproduce the headline in minutes
+
+Python 3.12 on Linux with `gcc` and `make`:
+
+```
+git clone https://github.com/Vikkesh/Carbon-offloading.git && cd Carbon-offloading
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .
+.venv/bin/python scripts/fetch_data.py      # about 45 MB
+.venv/bin/python scripts/build_daggen.py
+.venv/bin/python scripts/run_experiment.py --config configs/quick-check.json   # about 4 minutes on 4 processes
+```
+
+This runs the daggen half of the main experiment (73,224 plans) without GiPH and the exact optimum, and writes
+`results/quick-check/summary.csv`. It gives the daggen column above. In our check from a fresh clone, every plan's
+carbon was identical to the published run's. It needs neither the Alibaba call graphs nor GiPH's environment. If
+Harvard Dataverse, which hosts the call graphs, is unreachable, `fetch_data.py` says so and still downloads everything
+else.
+
+## Check the paper's numbers without running anything
+
+The summaries behind the paper are in `results/`, each with a `run.json` that records its exact config, parameters,
+software and code version.
+
+| Paper | File |
+|---|---|
+| Main results: savings, share within the limit, planning time | `results/paper/tables/main_comparison.csv`, `giph_seeds.csv` |
+| Share of the optimum's saving | `results/paper/tables/c3_share.csv` |
+| Gain over whole-job placement, savings off the critical path | `results/paper/tables/c1.csv`, `critical_path.csv` |
+| Break-even network energy | `results/paper/tables/c2_break_even.csv` |
+| GiPH against slack-greedy, new job shapes, training changes | `results/paper/tables/c3_verdict.csv`, `c3_new_shapes.csv`, `giph_versions.csv` |
+| Robustness: network energy, capacity, clean zones, random sites, number of sites | `summary.csv` in `results/e3-*`, `e5-*`, `e6a-*`, `e6b`, `e9-setups-*` |
+| Latency allowance | `summary.csv` in `results/e8-alpha*` |
+| Carbon gap | `results/e6b/gap_summary.csv` |
+
+The nine trained GiPH models (8 KB each) are `model.pt` in `results/giph/*-lr0.003-seed*` and, for GiPH's original
+update, `results/giph-before-return-normalisation/carbon-lr0.03-seed*`. The per-case files are too large for the
+repository (877 MB in all) and are written again by the steps below.
+
+## Documentation
+
+[`docs/MODEL.md`](docs/MODEL.md) has the setting, every formula, every parameter with its source, the methods, the
+changes to GiPH and the experiments. Comments in the code cite sections of the project's internal plan,
+`docs/SCOPE.md`. Sections 4 to 7 have the same numbers in `docs/MODEL.md`.
 
 ## Layout
 
@@ -16,34 +76,24 @@ src/carbon_offloading/
   env/         the environment, the only place latency, energy and carbon are computed: sites and links,
                timing of a placed job, slack, carbon of a placed job
   methods/     placement methods: HEFT, slack-greedy (from HEFT's plan and from the whole-job plan), carbon-greedy,
-               the whole-job rule, the fixed and random baselines, the exact optimum (OR-Tools CP-SAT), and
-               GiPH with its carbon-blind twin (methods/giph/, run in GiPH's environment; their plans are read
+               whole job on the greenest site, the fixed and random baselines, the exact optimum (OR-Tools CP-SAT),
+               and GiPH with its carbon-blind twin (methods/giph/, run in GiPH's environment; their plans are read
                back through methods/stored.py)
   experiments/ training/test split, test cases, GiPH's training cases, job-size calibration, the runner
-  analysis/    summaries of results, the claims' numbers (C1 to C4), and the paper's tables and figures
-  parameters.py  model values from docs/SCOPE.md §5.3, each with its source
+  analysis/    summaries of results, the claims' numbers (C1 to C4), and the tables and figures
+  parameters.py  model values, each with its source
 scripts/       entry points (fetch data, build daggen, repair Alibaba call graphs, run experiments)
 configs/       experiment configs
-results/       experiment outputs with their exact config (not committed)
+results/       summaries, run records, tables and trained models
 tests/         unit tests (mirror src/)
-third_party/   downloaded third-party code: daggen, CASPER, GiPH (not committed); our patches to it
-data/raw/      downloaded data with provenance.json (not committed)
-data/processed/  CASPER's repaired call graphs (not committed)
-docs/          SCOPE, FUTURE_WORK, PAPERS_REFERRED (the paper behind each method), scoping report
-dev_logs/      detailed log of each large change
+docs/MODEL.md  model reference
+third_party/   our patch to daggen, and provenance of the downloaded code: daggen, CASPER, GiPH (not committed)
+data/raw/      provenance of the downloaded data (the data is not committed)
 ```
 
-## Setup
+## Full setup
 
-Python 3.12 on Linux with `gcc` and `make`.
-
-```
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/pip install -e .
-```
-
-CASPER, the tool that repairs the Alibaba call graphs, needs the pandas it was released with, so it
+The main environment is the one above. CASPER, the tool that repairs the Alibaba call graphs, needs the pandas it was released with, so it
 gets its own environment:
 
 ```
@@ -74,7 +124,7 @@ DGLBACKEND=pytorch .venv-giph/bin/python -m pytest -p no:cacheprovider \
 .venv/bin/python scripts/fetch_data.py            # downloads ~45 MB at pinned versions; writes provenance.json files
 .venv/bin/python scripts/build_daggen.py          # builds daggen with our patch and checks a fixed seed reproduces
 .venv-casper/bin/python scripts/repair_alibaba.py # repairs the Alibaba call graphs (~20-30 min, one process per file)
-.venv/bin/python -m pytest                        # loader and generator tests
+.venv/bin/python -m pytest                        # tests that need a missing input are skipped, and say which
 ```
 
 Alibaba jobs are then built on the fly from the repaired call graphs with
@@ -99,7 +149,7 @@ What gets downloaded (licences and checksums are recorded in `data/raw/provenanc
 ```
 
 Check A: how often moving one step to a greener site beats the carbon of moving its data. Check B: how
-often the cleanest site changes. Results and interpretation: `dev_logs/e0_quick_checks.md`.
+often the cleanest site changes.
 
 ## Step 3: the environment
 
@@ -108,7 +158,7 @@ often the cleanest site changes. Results and interpretation: `dev_logs/e0_quick_
 ```
 
 The calibrated value is pinned in `src/carbon_offloading/parameters.py`; rerun the script if any timing
-input changes. Design and verification: `dev_logs/environment.md`.
+input changes.
 
 ## Training GiPH
 
@@ -163,7 +213,7 @@ four at a time, take about 1–1.7 days of running.
 ### GiPH's runs-per-job check
 
 On the validation slice, each of the six final models makes ten runs per case, seeded as at test time, and the best of
-the first 1, 2, 5 and 10 runs is compared (`docs/SCOPE.md` §6.2, change 7). Run the six side by side in GiPH's
+the first 1, 2, 5 and 10 runs is compared (`docs/MODEL.md` 6.2, change 7). Run the six side by side in GiPH's
 environment, then summarise in the main one:
 
 ```
@@ -178,7 +228,7 @@ or 10 runs add more than half a point of median saving over 2, averaged over GiP
 
 ## Running an experiment
 
-GiPH is tested in E2 and E6b (`docs/SCOPE.md` §18, 2026-11-11 and 2026-11-13). Its plans are made first, in GiPH's
+GiPH is tested in E2 and E6b. Its plans are made first, in GiPH's
 environment, one model at a time on six worker processes, with the approved list in `configs/giph-test-plans.json`:
 E2 and E6b for all nine tested models. This takes about 43 hours:
 
@@ -228,8 +278,8 @@ go to `results/<name>/`:
 
 ## Tables and figures
 
-Once the experiments and the summaries above have run, two scripts make every table and figure of the paper from
-the result files alone (`docs/SCOPE.md` §18, 2026-11-16):
+Once the experiments and the summaries above have run, two scripts make the result tables and figures from
+the result files alone:
 
 ```
 .venv/bin/python scripts/make_tables.py     # results/paper/tables/*.csv, about 15 s
@@ -240,3 +290,10 @@ The tables give savings and shares in percent, with GiPH's seeds as their mean a
 every seed in `giph_seeds.csv`. Each figure's numbers are in the tables. Each method keeps one colour in every
 figure.
 
+## Licence and third-party material
+
+The code is under the [MIT licence](LICENSE). The patch in `third_party/patches/` changes daggen and stays under
+daggen's licence, LGPL-2.1. Third-party code and data are downloaded at pinned versions and never redistributed here.
+Their sources, licences and checksums are in `data/raw/provenance.json` and `third_party/provenance.json`.
+
+To cite this repository, use [`CITATION.cff`](CITATION.cff).
