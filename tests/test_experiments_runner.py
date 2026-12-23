@@ -10,6 +10,7 @@ from carbon_offloading.methods.registry import METHODS
 from carbon_offloading.methods.stored import GIPH_METHODS, StoredPlans, plan_line
 from carbon_offloading.workloads import daggen
 from carbon_offloading.workloads.job_types import JOB_TYPES
+from needs import needs_daggen, needs_data
 from toy import DIRTY_X, ONE, TWO_CLOUDS
 
 CASE = Case(test_set="daggen", position=0, hour=0, job_type="balanced", job=ONE, source="toy", setup=MAIN_SETUP)
@@ -56,6 +57,8 @@ def test_stored_plans_are_scored_like_any_method(tmp_path):
     assert row["seconds"] == 3.0  # the method's own planning time, not the lookup's
 
 
+@needs_data
+@needs_daggen
 def test_parallel_run_scores_every_case_with_every_method(tmp_path):
     # design-time jobs (E0 seeds) in training hours, through the same worker processes the experiments use
     cases = [Case("daggen", i, 12 + 24 * i, job_type, sized(daggen.generate(20, 900000 + i), job_type), "e0",
@@ -72,6 +75,8 @@ def test_parallel_run_scores_every_case_with_every_method(tmp_path):
                for rows in results for row in rows if row["method"] == "heft")
 
 
+@needs_data
+@needs_daggen
 def test_parallel_run_goes_without_the_removed_zones(tmp_path):
     # design-time E0 jobs: without France, Finland and Switzerland the whole-job rule loses its cleanest options, so
     # its carbon can only stay or rise, and rises where it had used them

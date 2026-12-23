@@ -6,6 +6,7 @@ from carbon_offloading.data.sites import Site, main_setup
 from carbon_offloading.env.platform import Platform, build_platform
 from carbon_offloading.methods.fixed import all_local, all_nearest_cloud, all_nearest_edge, nearest, random_placement
 from carbon_offloading.workloads.job import Job
+from needs import needs_data
 from toy import CHAIN, TOY
 
 # device, two edge sites (0.3 s and 0.1 s away) and two cloud regions both 0.2 s away (half round trips)
@@ -27,6 +28,7 @@ def test_whole_job_on_one_site():
     assert list(all_nearest_cloud(CHAIN, FOUR)) == [3, 3]
 
 
+@needs_data
 def test_nearest_sites_in_the_main_setup():
     platform = build_platform(main_setup(), load_rtt(), edge_cores=8)
     names = [site.name for site in platform.sites]

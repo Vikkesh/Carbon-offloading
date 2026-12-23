@@ -4,8 +4,7 @@ import pytest
 
 from carbon_offloading.workloads import daggen, job_types
 from carbon_offloading.workloads.job import Job
-
-needs_binary = pytest.mark.skipif(not daggen.BINARY.exists(), reason="run scripts/build_daggen.py first")
+from needs import needs_daggen
 
 
 def two_step_job():
@@ -28,7 +27,7 @@ def test_scaling_multiplies_all_data_by_one_factor():
     assert np.array_equal(scaled.work, job.work)
 
 
-@needs_binary
+@needs_daggen
 def test_daggen_jobs_reach_every_type():
     job = daggen.generate(n=20, seed=1)
     sizes = np.array([size for _, _, size in job.edges])

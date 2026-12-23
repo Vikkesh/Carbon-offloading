@@ -9,6 +9,7 @@ from carbon_offloading.env.timing import schedule
 from carbon_offloading.methods.heft import heft, priority_order, upward_ranks
 from carbon_offloading.parameters import SERVER_OPS_PER_S
 from carbon_offloading.workloads.job import Job
+from needs import needs_data
 from toy import CHAIN, TOY
 
 
@@ -21,6 +22,7 @@ def test_ranks_on_toy_platform():
     assert ranks[0] == pytest.approx(1.5 + 0.5 + 10 / 15 + 3.75)
 
 
+@needs_data
 def test_diamond_example_on_main_setup():
     # A -> B -> D and A -> C -> D; 0.1 / 0.3 / 0.05 / 0.1 s of server work; 190 KB on every arrow and result
     work = np.array([0.1, 0.3, 0.05, 0.1]) * SERVER_OPS_PER_S

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from carbon_offloading.workloads import daggen
+from needs import needs_daggen
 
 # Output of: daggen -n 6 --seed 1  (patched build; header lines removed)
 SAMPLE = """\
@@ -23,8 +24,6 @@ NODE 9 10 TRANSFER 33554432 0.0
 NODE 10 11 COMPUTATION 53270343278 0.02 3072
 NODE 11 - END 0.0 0.0
 """
-
-needs_binary = pytest.mark.skipif(not daggen.BINARY.exists(), reason="run scripts/build_daggen.py first")
 
 
 def test_parse_sample():
@@ -53,7 +52,7 @@ def test_arrow_formula_matches_daggen_transfers():
     assert daggen.arrow_bytes(2048) == 33554432.0
 
 
-@needs_binary
+@needs_daggen
 def test_same_seed_same_job():
     a = daggen.generate(n=20, seed=3, mindata=2048, maxdata=11264)
     b = daggen.generate(n=20, seed=3, mindata=2048, maxdata=11264)
@@ -61,7 +60,7 @@ def test_same_seed_same_job():
     assert np.array_equal(a.input_bytes, b.input_bytes) and np.array_equal(a.output_bytes, b.output_bytes)
 
 
-@needs_binary
+@needs_daggen
 def test_generated_jobs_are_valid_dags():
     for seed in range(30):
         n = 10 + (seed % 5) * 10
@@ -82,7 +81,7 @@ def cost_model(data_size, work):
     return None
 
 
-@needs_binary
+@needs_daggen
 def test_daggen_binary_follows_the_copied_cost_models():
     seen = set()
     for seed in range(10):

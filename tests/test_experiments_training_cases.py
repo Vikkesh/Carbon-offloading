@@ -14,6 +14,9 @@ from carbon_offloading.experiments.training_cases import (ALPHAS, EDGE_CORES, RE
                                                            TrainingMaterial)
 from carbon_offloading.parameters import E_NET_KWH_PER_GB
 from carbon_offloading.workloads import alibaba
+from needs import needs_alibaba, needs_daggen, needs_data
+
+pytestmark = [needs_data, needs_daggen, needs_alibaba]
 
 
 @pytest.fixture(scope="module")

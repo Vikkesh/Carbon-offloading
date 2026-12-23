@@ -13,6 +13,7 @@ import io
 import json
 import shutil
 import tarfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -183,14 +184,29 @@ def main():
     data_provenance = _load(data_provenance_path)
     code_provenance = _load(code_provenance_path)
 
-    fetch_github_files(EUROSYS_REPO, EUROSYS_COMMIT, EUROSYS_FILES, data_provenance, args.force)
-    fetch_dataverse_files(ALIBABA_FILES, data_provenance, args.force)
-    fetch_repository("daggen", DAGGEN_REPO, DAGGEN_COMMIT, DAGGEN_LICENCE, code_provenance, args.force)
-    fetch_repository("giph", GIPH_REPO, GIPH_COMMIT, GIPH_LICENCE, code_provenance, args.force)
-    fetch_github_files(CASPER_REPO, CASPER_COMMIT, CASPER_FILES, code_provenance, args.force)
+    downloads = [
+        ("carbon and latency data (GitHub)", fetch_github_files,
+         (EUROSYS_REPO, EUROSYS_COMMIT, EUROSYS_FILES, data_provenance, args.force)),
+        ("daggen (GitHub)", fetch_repository,
+         ("daggen", DAGGEN_REPO, DAGGEN_COMMIT, DAGGEN_LICENCE, code_provenance, args.force)),
+        ("GiPH (GitHub)", fetch_repository,
+         ("giph", GIPH_REPO, GIPH_COMMIT, GIPH_LICENCE, code_provenance, args.force)),
+        ("CASPER (GitHub)", fetch_github_files,
+         (CASPER_REPO, CASPER_COMMIT, CASPER_FILES, code_provenance, args.force)),
+        ("Alibaba call graphs (Harvard Dataverse)", fetch_dataverse_files,
+         (ALIBABA_FILES, data_provenance, args.force)),
+    ]
+    failed = []
+    for name, fetch, arguments in downloads:  # one source being down doesn't hold up the others
+        try:
+            fetch(*arguments)
+        except urllib.error.URLError as error:
+            failed.append("{}: {}".format(name, error))
 
     _save(data_provenance_path, data_provenance)
     _save(code_provenance_path, code_provenance)
+    if failed:
+        raise SystemExit("not downloaded, run this script again later:\n  " + "\n  ".join(failed))
 
 
 if __name__ == "__main__":

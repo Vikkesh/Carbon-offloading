@@ -1,5 +1,5 @@
 """What every saved run records next to its results: its config, the model's parameters, the software, the code
-version and the data and third-party code versions (CLAUDE.md, "Data and experiments")."""
+version and the data and third-party code versions."""
 import datetime
 import json
 import platform

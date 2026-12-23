@@ -8,6 +8,7 @@ from carbon_offloading.parameters import JOB_SIZE_MULTIPLIER
 from carbon_offloading.workloads import alibaba, daggen
 from carbon_offloading.workloads.job import Job
 from carbon_offloading.workloads.job_types import JOB_TYPES, ccr
+from needs import needs_alibaba, needs_daggen, needs_data
 
 
 @pytest.fixture(scope="module")
@@ -15,6 +16,7 @@ def trace():
     return load_carbon()
 
 
+@needs_data
 def test_held_out_hours_are_days_22_to_the_end(trace):
     hours = case_sets.held_out_hours(trace)
     assert len(hours) == 2712 and np.all(np.diff(hours) > 0)
@@ -22,6 +24,8 @@ def test_held_out_hours_are_days_22_to_the_end(trace):
     assert days.min() == 22
 
 
+@needs_data
+@needs_daggen
 def test_daggen_cases_one_new_job_per_test_hour_in_three_types(trace):
     cases = case_sets.build_cases("daggen", False, trace)
     hours = case_sets.held_out_hours(trace)
@@ -38,6 +42,8 @@ def test_daggen_cases_one_new_job_per_test_hour_in_three_types(trace):
     assert len({case.seed for case in cases}) == len(cases)
 
 
+@needs_data
+@needs_daggen
 def test_random_setting_gives_each_test_hour_its_setup(trace):
     cases = case_sets.build_cases("daggen", True, trace)
     assert all(case.setup == case.position for case in cases)
@@ -53,6 +59,8 @@ def test_latest_requests_split_by_time_and_shuffle_the_matching():
     assert chosen == case_sets.latest_requests(jobs, starts, 2)
 
 
+@needs_data
+@needs_alibaba
 def test_alibaba_test_requests_start_after_every_held_back_one(trace):
     cases = case_sets.build_cases("alibaba", False, trace)
     assert len(cases) == 3 * 2712
@@ -65,6 +73,8 @@ def test_alibaba_test_requests_start_after_every_held_back_one(trace):
     assert min(starts[t] for t in test_ids) >= max(starts[t] for t in held_back)
 
 
+@needs_data
+@needs_daggen
 def test_small_job_set_shares_300_hours_between_both_sizes(trace):
     ten, fifteen = (case_sets.build_cases(name, False, trace) for name in ("small-10", "small-15"))
     assert len(ten) == len(fifteen) == 900
@@ -76,6 +86,8 @@ def test_small_job_set_shares_300_hours_between_both_sizes(trace):
         case_sets.build_cases("small-10", True, trace)
 
 
+@needs_data
+@needs_daggen
 def test_e9_size_sets_one_new_job_per_test_hour_at_each_size(trace):
     # the existing test sets keep their places, so their cases' seeds don't change
     assert case_sets.TEST_SETS[:4] == ("daggen", "alibaba", "small-10", "small-15")
@@ -87,6 +99,8 @@ def test_e9_size_sets_one_new_job_per_test_hour_at_each_size(trace):
     assert not {case.seed for case in cases} & {case.seed for case in case_sets.build_cases("small-10", False, trace)}
 
 
+@needs_data
+@needs_daggen
 def test_e9_setup_sizes_are_drawn_per_test_hour(trace):
     setups = case_sets.case_setups(trace, 4)
     assert len(setups) == 2712 and setups == case_sets.case_setups(trace, 4)  # seed 104, repeatable

@@ -4,6 +4,7 @@ import pytest
 
 from carbon_offloading.data.carbon import CarbonTrace
 from carbon_offloading.env import carbon
+from needs import needs_daggen, needs_data
 from toy import CHAIN, TOY
 
 
@@ -61,6 +62,8 @@ def test_site_intensity_reads_each_sites_zone():
     assert list(carbon.site_intensity(TOY, trace, 1)) == [110.0, 60.0]  # device in zone A, cloud in zone B
 
 
+@needs_data
+@needs_daggen
 def test_carbon_tables_add_up_to_job_carbon():
     # a real 20-step job in the main setup, at random placements and in a real hour
     from carbon_offloading.data.carbon import load_carbon
@@ -100,6 +103,8 @@ def test_saving_split_by_step_by_hand():
     assert share == pytest.approx([step_0_on_x - step_0_on_y, step_1_on_x - step_1_on_y])
 
 
+@needs_data
+@needs_daggen
 def test_saving_split_adds_up_and_leaves_unmoved_steps_out():
     from carbon_offloading.data.latency import load_rtt
     from carbon_offloading.data.sites import main_setup

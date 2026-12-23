@@ -7,6 +7,7 @@ from carbon_offloading.data.sites import main_setup
 from carbon_offloading.env.platform import build_platform
 from carbon_offloading.env.timing import SiteCores, schedule
 from carbon_offloading.workloads.job import Job
+from needs import needs_data
 from toy import CHAIN, TOY
 
 
@@ -16,6 +17,7 @@ def test_transfer_times():
     assert TOY.transfer_time(1, 1, 1e9) == 0.0
 
 
+@needs_data
 def test_main_platform_numbers():
     platform = build_platform(main_setup(), load_rtt(), edge_cores=8)
     names = [site.name for site in platform.sites]

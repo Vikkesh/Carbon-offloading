@@ -3,14 +3,10 @@ import numpy as np
 import pytest
 
 from carbon_offloading.data import carbon, latency, sites
-
-needs_carbon = pytest.mark.skipif(not carbon.DEFAULT_PATH.exists(),
-                                  reason="run scripts/fetch_data.py first")
-needs_latency = pytest.mark.skipif(not latency.DEFAULT_PATH.exists(),
-                                   reason="run scripts/fetch_data.py first")
+from needs import needs_data
 
 
-@needs_carbon
+@needs_data
 def test_carbon_trace_is_complete_2022():
     trace = carbon.load_carbon()
     assert trace.intensity.shape == (8760, 10)
@@ -18,7 +14,7 @@ def test_carbon_trace_is_complete_2022():
     assert trace.hours[-1] == np.datetime64("2022-12-31T23")
 
 
-@needs_carbon
+@needs_data
 def test_carbon_annual_means_match_scope():
     # 2022 yearly averages recorded in SCOPE.md section 4.1.
     expected = {"FR": 99, "FI": 147, "CH": 152, "BE": 171, "GB": 235, "NL": 398, "DE": 481}
@@ -27,14 +23,14 @@ def test_carbon_annual_means_match_scope():
         assert round(trace.column(zone).mean()) == mean, zone
 
 
-@needs_latency
+@needs_data
 def test_rtt_table_is_symmetric_with_same_metro_diagonal():
     table = latency.load_rtt()
     assert np.allclose(table.rtt_ms, table.rtt_ms.T)
     assert np.all(np.diag(table.rtt_ms) == latency.SAME_METRO_RTT_MS)
 
 
-@needs_latency
+@needs_data
 def test_rtt_from_london_matches_scope():
     # Round trips from London recorded in SCOPE.md section 5.3.
     table = latency.load_rtt()
@@ -59,7 +55,7 @@ def test_catalogue_zones_have_carbon_and_latency_coverage():
     assert {region for region, _ in sites.ZONE_CATALOGUE.values()} == set(latency.REGIONS)
 
 
-@needs_latency
+@needs_data
 def test_rtt_between_sites():
     table = latency.load_rtt()
     london_edge = sites.edge_site("GB")

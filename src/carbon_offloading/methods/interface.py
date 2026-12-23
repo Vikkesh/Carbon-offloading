@@ -1,4 +1,4 @@
-"""The interface every method shares (CLAUDE.md, "Code"): train, predict, save and load.
+"""The interface every method shares: train, predict, save and load.
 
 A method plans one job in one hour from what it may know: the setup, each site's grid carbon intensity in that
 hour, the network-energy value it assumes, the latency allowance and the case's seed. It returns a plan, a site

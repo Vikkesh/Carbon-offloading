@@ -9,6 +9,7 @@ from carbon_offloading.data.latency import load_rtt
 from carbon_offloading.data.sites import Site, main_setup
 from carbon_offloading.env.carbon import site_intensity
 from carbon_offloading.env.platform import Platform, build_platform
+from needs import needs_data
 
 # the phone and an edge site in zone A, a cloud region in zone B
 SETUP = Platform(sites=(Site("phone", "device", "A", "a", None), Site("edge-a", "edge", "A", "a", 1.54),
@@ -25,6 +26,7 @@ def test_gap_against_the_users_own_edge_site():
     assert carbon_gap(SETUP, np.array([100.0, 100.0, 500.0])) == 0.0
 
 
+@needs_data
 def test_gaps_follow_each_cases_setup_and_hour():
     trace, rtt = load_carbon(), load_rtt()
     rows = pd.DataFrame(dict(setup=[0, 0], hour=[12, 36], saving=[0.1, 0.2]))
