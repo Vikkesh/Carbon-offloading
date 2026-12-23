@@ -1,0 +1,32 @@
+version,objective,learning_rate,seed,what_if_input,checks,untrained_gain,kept_run,kept_gain,runs,ended
+ours,carbon,0.003,0,True,9,0.6807033998476455,3000.0,4.151685225536562,8000,five checks without a new best
+ours,carbon,0.003,0,False,6,0.6168440252664503,0.0,0.6168440252664503,5000,five checks without a new best
+ours,carbon,0.003,1,True,8,0.6973934737631984,2000.0,0.798768844085705,7000,five checks without a new best
+ours,carbon,0.003,2,True,7,0.7091473322034206,1000.0,4.794053021262953,6000,five checks without a new best
+ours,carbon,0.01,0,True,7,0.6807033998476455,1000.0,1.0308579458242502,6000,five checks without a new best
+ours,carbon,0.01,0,False,7,0.6168440252664503,1000.0,1.2780384931394075,6000,five checks without a new best
+ours,carbon,0.03,0,True,6,0.6807033998476455,0.0,0.6807033998476455,5000,five checks without a new best
+ours,makespan,0.003,0,True,6,4.280762916176276,0.0,4.280762916176276,5000,five checks without a new best
+ours,makespan,0.003,1,True,13,4.368842493906991,7000.0,5.612485993086756,12000,five checks without a new best
+ours,makespan,0.003,2,True,7,4.224744096982178,1000.0,4.664413770710798,6000,five checks without a new best
+ours,makespan,0.01,0,True,6,4.280762916176276,0.0,4.280762916176276,5000,five checks without a new best
+ours,makespan,0.03,0,True,3,4.280762916176276,0.0,4.280762916176276,2866,invalid numbers at run 2866
+return normalisation alone (stopped),carbon,0.003,0,True,6,0.6807033998476455,1000.0,1.8534923431460713,5200,stopped by the author
+return normalisation alone (stopped),carbon,0.01,0,True,6,0.6807033998476455,0.0,0.6807033998476455,5000,five checks without a new best
+return normalisation alone (stopped),carbon,0.01,0,False,0,,,,0,stopped by the author
+return normalisation alone (stopped),carbon,0.03,0,True,5,0.6807033998476455,0.0,0.6807033998476455,4970,invalid numbers at run 4970
+return normalisation alone (stopped),makespan,0.003,0,True,6,4.280762916176276,0.0,4.280762916176276,5000,five checks without a new best
+return normalisation alone (stopped),makespan,0.01,0,True,1,4.280762916176276,0.0,4.280762916176276,219,stopped by the author
+return normalisation alone (stopped),makespan,0.03,0,True,0,,,,0,stopped by the author
+original,carbon,0.003,0,True,11,0.6807033998476455,5000.0,2.134289405176593,10000,five checks without a new best
+original,carbon,0.01,0,True,11,0.6807033998476455,5000.0,2.379270606389338,10000,five checks without a new best
+original,carbon,0.01,0,False,10,0.6168440252664503,4000.0,0.9410452713814357,9000,five checks without a new best
+original,carbon,0.03,0,True,6,0.6807033998476455,2000.0,2.5345321687032856,5911,invalid numbers at run 5911
+original,carbon,0.03,0,False,17,0.6168440252664503,11000.0,1.6217776550788165,16000,five checks without a new best
+original,carbon,0.03,1,True,9,0.6973934737631984,3000.0,1.3324863547411314,8000,five checks without a new best
+original,carbon,0.03,2,True,4,0.7091473322034206,1000.0,1.4984522291897975,3535,invalid numbers at run 3535
+original,makespan,0.003,0,True,6,4.280762916176276,0.0,4.280762916176276,5000,five checks without a new best
+original,makespan,0.003,1,True,8,4.368842493906991,2000.0,4.609655505886703,7000,five checks without a new best
+original,makespan,0.003,2,True,8,4.224744096982178,2000.0,5.21338517081819,7000,five checks without a new best
+original,makespan,0.01,0,True,6,4.280762916176276,0.0,4.280762916176276,5000,five checks without a new best
+original,makespan,0.03,0,True,5,4.280762916176276,0.0,4.280762916176276,4678,invalid numbers at run 4678

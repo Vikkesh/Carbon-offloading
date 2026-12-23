@@ -1,0 +1,38 @@
+{
+  "run_utc": "2026-10-25T17:53:08+00:00",
+  "config": {
+    "purpose": "Job-size multiplier calibration (docs/SCOPE.md section 5.4)",
+    "jobs": 300,
+    "first_seed": 900000,
+    "steps": 20,
+    "edge_cores": 8,
+    "target_median_makespan_s": 1.0
+  },
+  "parameters": {
+    "DEVICE_CORES": 2,
+    "DEVICE_CPU_W": 1.5,
+    "DEVICE_DOWNLINK_BYTES_PER_S": 7500000.0,
+    "DEVICE_RX_W": 1.25,
+    "DEVICE_SPEED_RATIO": 0.6126126126126126,
+    "DEVICE_TX_W": 1.536,
+    "DEVICE_UPLINK_BYTES_PER_S": 1875000.0,
+    "E_NET_KWH_PER_GB": [
+      0.0,
+      0.008,
+      0.06
+    ],
+    "JOB_SIZE_MULTIPLIER": 0.0010092,
+    "SERVER_OPS_PER_S": 2800000000.0,
+    "SERVER_P_MAX_W": 3.75,
+    "SERVER_P_MIN_W": 0.69,
+    "SITE_BANDWIDTH_BYTES_PER_S": 1250000000.0,
+    "UTILISATION": 1.0
+  },
+  "multiplier": 0.001009244778059984,
+  "median_heft_makespan_s": {
+    "compute-heavy": 0.7437434783455135,
+    "balanced": 0.9221895357951139,
+    "data-heavy": 1.4600746671927247,
+    "all": 0.9999999999961522
+  }
+}

@@ -12,8 +12,25 @@ data/processed/
 third_party/*/
 !third_party/patches/
 
-# Outputs
-results/
+# Outputs: only the summaries, run records, tables and kept models behind the paper are committed
+results/**
+!results/**/
+!results/e*/summary.csv
+!results/e*/run.json
+!results/e*/share_of_optimum.csv
+!results/e6b/gap_summary.csv
+!results/e2/alibaba_by_size.csv
+!results/e2-optimum/practical_rule.*
+!results/break-even/summary.csv
+!results/break-even/run.json
+!results/e0/results.json
+!results/calibration/job_size.json
+!results/paper/tables/*.csv
+!results/giph/learning_rates.json
+!results/giph/*-lr0.003-seed[012]/model.pt
+!results/giph/*-lr0.003-seed[012]/run.json
+!results/giph-before-return-normalisation/carbon-lr0.03-seed[012]/model.pt
+!results/giph-before-return-normalisation/carbon-lr0.03-seed[012]/run.json
 
 # Python
 __pycache__/
@@ -21,8 +38,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-#docs
+# Internal notes; docs/MODEL.md is the public reference
 dev_logs/
-docs/
+docs/*
+!docs/MODEL.md
 CLAUDE.md
- 

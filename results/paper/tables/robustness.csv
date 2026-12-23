@@ -1,0 +1,41 @@
+condition,test_set,method,median_saving
+E2 (8 edge cores),alibaba,carbon-greedy,38.74937221632347
+E2 (8 edge cores),alibaba,slack-greedy,36.84393405187176
+E2 (8 edge cores),alibaba,slack-greedy-whole-job,76.07597820004652
+E2 (8 edge cores),alibaba,whole-job,74.38941092736997
+E2 (8 edge cores),daggen,carbon-greedy,40.63733729542791
+E2 (8 edge cores),daggen,slack-greedy,37.062775467097396
+E2 (8 edge cores),daggen,slack-greedy-whole-job,65.51566636158785
+E2 (8 edge cores),daggen,whole-job,61.78570491666069
+E5: 2 edge cores,alibaba,carbon-greedy,56.65998533773921
+E5: 2 edge cores,alibaba,slack-greedy,54.48883149817559
+E5: 2 edge cores,alibaba,slack-greedy-whole-job,80.47464485983768
+E5: 2 edge cores,alibaba,whole-job,79.05593802941891
+E5: 2 edge cores,daggen,carbon-greedy,59.31093135464047
+E5: 2 edge cores,daggen,slack-greedy,55.580979959640196
+E5: 2 edge cores,daggen,slack-greedy-whole-job,71.55415169455578
+E5: 2 edge cores,daggen,whole-job,68.43834141392774
+E5: 32 edge cores,alibaba,carbon-greedy,32.29057061153669
+E5: 32 edge cores,alibaba,slack-greedy,30.494201577936458
+E5: 32 edge cores,alibaba,slack-greedy-whole-job,73.99380061461794
+E5: 32 edge cores,alibaba,whole-job,72.37184725357764
+E5: 32 edge cores,daggen,carbon-greedy,40.595387405069786
+E5: 32 edge cores,daggen,slack-greedy,36.997327933298024
+E5: 32 edge cores,daggen,slack-greedy-whole-job,65.4983390505727
+E5: 32 edge cores,daggen,whole-job,61.75565519176291
+E6a: without France,alibaba,carbon-greedy,36.87991640860423
+E6a: without France,alibaba,slack-greedy,33.645049434114696
+E6a: without France,alibaba,slack-greedy-whole-job,73.35492427422786
+E6a: without France,alibaba,whole-job,71.1069468841885
+E6a: without France,daggen,carbon-greedy,39.6473665847618
+E6a: without France,daggen,slack-greedy,35.435254521104795
+E6a: without France,daggen,slack-greedy-whole-job,63.057459213397614
+E6a: without France,daggen,whole-job,58.431823597546384
+"E6a: without France, Finland and Switzerland",alibaba,carbon-greedy,30.693305660746812
+"E6a: without France, Finland and Switzerland",alibaba,slack-greedy,25.822167228073134
+"E6a: without France, Finland and Switzerland",alibaba,slack-greedy-whole-job,60.01930151479191
+"E6a: without France, Finland and Switzerland",alibaba,whole-job,56.41099309536658
+"E6a: without France, Finland and Switzerland",daggen,carbon-greedy,36.57655258828335
+"E6a: without France, Finland and Switzerland",daggen,slack-greedy,30.841587031365425
+"E6a: without France, Finland and Switzerland",daggen,slack-greedy-whole-job,52.489615300206985
+"E6a: without France, Finland and Switzerland",daggen,whole-job,45.395546096639016

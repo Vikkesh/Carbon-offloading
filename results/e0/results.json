@@ -1,0 +1,134 @@
+{
+  "run_utc": "2026-10-15T18:19:07+00:00",
+  "config": {
+    "experiment": "E0 quick checks (docs/SCOPE.md section 7)",
+    "home_site": "edge-london",
+    "jobs": 300,
+    "first_seed": 900000,
+    "steps": 20,
+    "period": "training: days 1-21 of each month of 2022"
+  },
+  "parameters": {
+    "DEVICE_CORES": 2,
+    "DEVICE_CPU_W": 1.5,
+    "DEVICE_DOWNLINK_BYTES_PER_S": 7500000.0,
+    "DEVICE_RX_W": 1.25,
+    "DEVICE_SPEED_RATIO": 0.6126126126126126,
+    "DEVICE_TX_W": 1.536,
+    "DEVICE_UPLINK_BYTES_PER_S": 1875000.0,
+    "E_NET_KWH_PER_GB": [
+      0.0,
+      0.008,
+      0.06
+    ],
+    "JOB_SIZE_MULTIPLIER": 0.0010092,
+    "SERVER_OPS_PER_S": 2800000000.0,
+    "SERVER_P_MAX_W": 3.75,
+    "SERVER_P_MIN_W": 0.69,
+    "SITE_BANDWIDTH_BYTES_PER_S": 1250000000.0,
+    "UTILISATION": 1.0
+  },
+  "sites": {
+    "edge-london": {
+      "zone": "GB",
+      "pue": 1.54
+    },
+    "edge-paris": {
+      "zone": "FR",
+      "pue": 1.54
+    },
+    "edge-brussels": {
+      "zone": "BE",
+      "pue": 1.54
+    },
+    "edge-amsterdam": {
+      "zone": "NL",
+      "pue": 1.54
+    },
+    "edge-frankfurt": {
+      "zone": "DE",
+      "pue": 1.54
+    },
+    "cloud-europe-west9": {
+      "zone": "FR",
+      "pue": 1.1
+    },
+    "cloud-europe-west1": {
+      "zone": "BE",
+      "pue": 1.09
+    },
+    "cloud-europe-west3": {
+      "zone": "DE",
+      "pue": 1.1
+    },
+    "cloud-europe-north1": {
+      "zone": "FI",
+      "pue": 1.09
+    },
+    "cloud-europe-west6": {
+      "zone": "CH",
+      "pue": 1.1
+    }
+  },
+  "job_types": {
+    "compute-heavy": 0.1,
+    "balanced": 1.0,
+    "data-heavy": 10.0
+  },
+  "carbon_data_sha256": "54cf406c2716c9f20fe3658233c7c498486b6e8ba9ee41b52e82fc28ef16a96d",
+  "check_a_share_of_step_hours_where_moving_pays": {
+    "compute-heavy": {
+      "0.0": 1.0,
+      "0.008": 0.1594025848765432,
+      "0.06": 0.03456627535273369
+    },
+    "balanced": {
+      "0.0": 1.0,
+      "0.008": 0.03131886574074074,
+      "0.06": 0.023179894179894175
+    },
+    "data-heavy": {
+      "0.0": 1.0,
+      "0.008": 0.023166666666666662,
+      "0.06": 0.023166666666666662
+    }
+  },
+  "check_a_steps_with_arrows_only": {
+    "compute-heavy": {
+      "0.0": 1.0,
+      "0.008": 0.13946690142625134,
+      "0.06": 0.011669962824842539
+    },
+    "balanced": {
+      "0.0": 1.0,
+      "0.008": 0.00834553735615841,
+      "0.06": 1.3541218113816646e-05
+    },
+    "data-heavy": {
+      "0.0": 1.0,
+      "0.008": 0.0,
+      "0.06": 0.0
+    }
+  },
+  "share_of_steps_without_arrows": 0.02316666666666667,
+  "check_b": {
+    "share_of_hours_cleanest": {
+      "edge-london": 0.0,
+      "edge-paris": 0.0,
+      "edge-brussels": 0.0,
+      "edge-amsterdam": 0.0,
+      "edge-frankfurt": 0.0,
+      "cloud-europe-west9": 0.5772156084656085,
+      "cloud-europe-west1": 0.05704365079365079,
+      "cloud-europe-west3": 0.0,
+      "cloud-europe-north1": 0.24206349206349206,
+      "cloud-europe-west6": 0.12367724867724868
+    },
+    "changes": 649,
+    "training_days": 252
+  },
+  "triggers_fired": {
+    "A": false,
+    "B": false
+  }
+}

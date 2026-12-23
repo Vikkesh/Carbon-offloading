@@ -1,0 +1,13 @@
+version,objective,learning_rate,kept_gain,chosen
+ours,carbon,0.003,4.151685225536562,True
+ours,carbon,0.01,1.0308579458242502,False
+ours,carbon,0.03,0.6807033998476455,False
+ours,makespan,0.003,4.280762916176276,True
+ours,makespan,0.01,4.280762916176276,False
+ours,makespan,0.03,4.280762916176276,False
+original,carbon,0.003,2.134289405176593,False
+original,carbon,0.01,2.379270606389338,False
+original,carbon,0.03,2.5345321687032856,True
+original,makespan,0.003,4.280762916176276,True
+original,makespan,0.01,4.280762916176276,False
+original,makespan,0.03,4.280762916176276,False

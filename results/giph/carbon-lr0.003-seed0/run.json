@@ -1,0 +1,163 @@
+{
+  "started_utc": "2026-11-09T15:25:13+00:00",
+  "seconds": 27399.0,
+  "config": {
+    "experiment": "GiPH's training (docs/SCOPE.md 5.3, 6.2 change 4, section 7): up to 20,000 runs per model and seed, checked on the whole validation slice every 1,000 runs; the check with the highest mean gain over the starting plan is kept, and training stops after 5 checks in a row without a new best. Seed 0 of each model trains at each learning rate; seeds 1 and 2 at the rate whose kept check gained most. Round 1 also trains GiPH-carbon at seed 0 and learning rate 0.01 without the carbon \"what if\" input, for comparison. Each training saves its progress every 100 runs, so a stopped training carries on exactly",
+    "name": "giph",
+    "runs": 20000,
+    "check_every": 1000,
+    "validation_per_workload": 300,
+    "patience": 5,
+    "resume_every": 100,
+    "threads": 1,
+    "learning_rates": [
+      0.003,
+      0.01,
+      0.03
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "comparison_without_carbon_change": {
+      "objective": "carbon",
+      "learning_rate": 0.01,
+      "seed": 0
+    },
+    "objective": "carbon",
+    "learning_rate": 0.003,
+    "seed": 0,
+    "carbon_change": true,
+    "device": "cpu"
+  },
+  "parameters": {
+    "DEVICE_CORES": 2,
+    "DEVICE_CPU_W": 1.5,
+    "DEVICE_DOWNLINK_BYTES_PER_S": 7500000.0,
+    "DEVICE_RX_W": 1.25,
+    "DEVICE_SPEED_RATIO": 0.6126126126126126,
+    "DEVICE_TX_W": 1.536,
+    "DEVICE_UPLINK_BYTES_PER_S": 1875000.0,
+    "E_NET_KWH_PER_GB": [
+      0.0,
+      0.008,
+      0.06
+    ],
+    "JOB_SIZE_MULTIPLIER": 0.0010092,
+    "SERVER_OPS_PER_S": 2800000000.0,
+    "SERVER_P_MAX_W": 3.75,
+    "SERVER_P_MIN_W": 0.69,
+    "SITE_BANDWIDTH_BYTES_PER_S": 1250000000.0,
+    "UTILISATION": 1.0
+  },
+  "software": {
+    "python": "3.8.20",
+    "machine": "x86_64",
+    "numpy": "1.19.5",
+    "torch": "1.13.1+cpu",
+    "dgl": "0.9.1"
+  },
+  "code": "cc2efc657a34b71012476890be7ea21907d93e5f",
+  "data": {
+    "data/raw/alibaba/partition_id=100.csv.gz": {
+      "dataset": "doi:10.7910/DVN/RXIC9Z",
+      "licence": "CC0 1.0 (reshuffled copy by Huye et al.); original trace by Alibaba, cite Luo et al., SoCC 2021",
+      "md5": "a8e40634a45e47b52c7e58ea0a70529a",
+      "retrieved_utc": "2026-10-05T10:20:39+00:00",
+      "sha256": "76ef3c76f753f780b3d96bb1272864f5960da39d01261c4ce518697dd5ca0424",
+      "size_bytes": 11244644,
+      "source": "https://dataverse.harvard.edu/api/access/datafile/9857129"
+    },
+    "data/raw/alibaba/partition_id=101.csv.gz": {
+      "dataset": "doi:10.7910/DVN/RXIC9Z",
+      "licence": "CC0 1.0 (reshuffled copy by Huye et al.); original trace by Alibaba, cite Luo et al., SoCC 2021",
+      "md5": "2ee37e9c1c8795d229e42828c7e65c6e",
+      "retrieved_utc": "2026-10-05T10:20:48+00:00",
+      "sha256": "9a4626fea9b43fb4b75901b8283b770171cbc33df77f86b989d252452298c03c",
+      "size_bytes": 11451841,
+      "source": "https://dataverse.harvard.edu/api/access/datafile/9856938"
+    },
+    "data/raw/carbon/combined_carbon.csv": {
+      "git_blob_sha": "8bba14ef70da0daaf15343bf9aa0f026cdaa80e6",
+      "licence": "Apache-2.0 (repository); carbon data originally from Electricity Maps",
+      "retrieved_utc": "2026-10-04T13:05:39+00:00",
+      "sha256": "54cf406c2716c9f20fe3658233c7c498486b6e8ba9ee41b52e82fc28ef16a96d",
+      "size_bytes": 22190830,
+      "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/combined_carbon.csv"
+    },
+    "data/raw/latency/gcp_dc_zonecode_mapper.json": {
+      "git_blob_sha": "efe1c5cce7a876de6acd8b42781936f7b678f5ad",
+      "licence": "Apache-2.0 (repository)",
+      "retrieved_utc": "2026-10-04T13:06:48+00:00",
+      "sha256": "32b68c4ab93a17548fcaf77a0d6db7054c78afff2b642f1e2bfad60bb44b5931",
+      "size_bytes": 1037,
+      "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/gcp_dc_zonecode_mapper.json"
+    },
+    "data/raw/latency/raw_gcp_latency.csv": {
+      "git_blob_sha": "9c18f6d0820f935c285f868e097d4e371355495a",
+      "licence": "Apache-2.0 (repository)",
+      "retrieved_utc": "2026-10-04T13:06:48+00:00",
+      "sha256": "72668185af58d2807332483994f5bbe17418d49bbc1aaa656bcd78eb8f75bc6b",
+      "size_bytes": 36844,
+      "source": "https://github.com/umassos/decarbonization-potential/blob/3493a63016bd2aaa71cae1f33809576786b331d4/shared_data/raw_gcp_latency.csv"
+    }
+  },
+  "third_party": {
+    "third_party/casper/README.md": {
+      "git_blob_sha": "9f2758e43575e399c2652824f5a6de0c13a38e54",
+      "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+      "retrieved_utc": "2026-10-05T10:20:51+00:00",
+      "sha256": "5e8128f6c87e0f411aa643f12a798fa84e8e42418686e27bdd588667f668ce1c",
+      "size_bytes": 7568,
+      "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/README.md"
+    },
+    "third_party/casper/process_traces.py": {
+      "git_blob_sha": "8cb5c20f3c97f57ab0f2eaaf69c98f5dc5209ada",
+      "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+      "retrieved_utc": "2026-10-05T10:20:50+00:00",
+      "sha256": "b97317278fe471a532e90de37de4c76231562326f4f80070c33e5dcc16c52d12",
+      "size_bytes": 1055,
+      "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/process_traces.py"
+    },
+    "third_party/casper/trace_builder.py": {
+      "git_blob_sha": "3d4335489ea10deeb25b0d71fdb5ca855c1622a5",
+      "licence": "No licence file; fetched for research use, never redistributed (cite Huye et al., ICPE 2024)",
+      "retrieved_utc": "2026-10-05T10:20:49+00:00",
+      "sha256": "975190d16baac2d003ee9bc7c74ef18f9816f4ad971a33ce84b3a1fb5b414cd0",
+      "size_bytes": 49629,
+      "source": "https://github.com/docc-lab/casper/blob/14ce665378d61628f8e709a84868e1fc8c5663a5/trace_builder.py"
+    },
+    "third_party/daggen": {
+      "archive_sha256": "5d5fafc7b0b7f03efeeb6fa58aebe0fc3616b934c42379ada8d47a6524df4142",
+      "commit": "b981d0e368216a5290b45d9baafbc6b4f721c794",
+      "licence": "LGPL-2.1",
+      "retrieved_utc": "2026-10-04T13:06:21+00:00",
+      "source": "https://codeload.github.com/frs69wq/daggen/tar.gz/b981d0e368216a5290b45d9baafbc6b4f721c794"
+    },
+    "third_party/giph": {
+      "archive_sha256": "af17ca54007c4546958a9ad47b090fd54c166ac5d8302739ec4f1530615bbf1e",
+      "commit": "427caced16988f0f7c22b7dcceea59fa472dbc34",
+      "licence": "MIT",
+      "retrieved_utc": "2026-11-01T12:11:21+00:00",
+      "source": "https://codeload.github.com/uidmice/placement-rl/tar.gz/427caced16988f0f7c22b7dcceea59fa472dbc34"
+    }
+  },
+  "kept": {
+    "run": 3000,
+    "median_saving": 64.41612341041827,
+    "mean_gain": 4.151685225536562,
+    "improved": 0.24166666666666667,
+    "validation_seconds": 1086.7667879720102,
+    "training_runs": 8000
+  },
+  "invalid_numbers": null,
+  "sessions": [
+    {
+      "started_utc": "2026-11-09T15:25:13+00:00",
+      "code": "cc2efc657a34b71012476890be7ea21907d93e5f",
+      "from_run": 0,
+      "seconds": 27399.02464878201
+    }
+  ]
+}
