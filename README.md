@@ -1,6 +1,6 @@
-# Carbon-aware placement of interactive job steps
+# Carbon-aware placement of interactive job tasks
 
-Code, results and trained models for the paper *Carbon-Aware Placement of Interactive Job Steps Across Edge Devices
+Code, results and trained models for the paper *Carbon-Aware Placement of Interactive Job Tasks Across Edge Devices
 and Cloud*.
 
 An interactive request, such as opening a product page, is a job of 10 to 50 dependent steps. This project asks how

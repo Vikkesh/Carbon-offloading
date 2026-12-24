@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite it as below."
-title: "Carbon-aware placement of interactive job steps"
+title: "Carbon-aware placement of interactive job tasks"
 type: software
 authors:
   - family-names: Sivakumaar
