@@ -19,6 +19,9 @@ Median carbon saving against HEFT on 2,712 unseen test hours (8,136 cases per wo
 | Whole job on the greenest site | 61.8% | 74.4% | 100% / 100% |
 | Slack-greedy from HEFT's plan | 37.1% | 36.8% | 100% / 100% |
 
+The paper calls slack-greedy from the whole-job plan **WholeSlack** (`slack-greedy-whole-job` in the code and results),
+and slack-greedy from HEFT's plan **HEFT-Slack** (`slack-greedy`).
+
 On small jobs, slack-greedy from the whole-job plan reaches 89.5% (10 steps) and 88.6% (15 steps) of the saving of a
 proven optimum. It plans a 20-step job in a median of 34 ms.
 
