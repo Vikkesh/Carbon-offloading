@@ -26,21 +26,21 @@ site, 4 of the other 9 edge sites and 5 of the 10 cloud regions, one setup per t
 
 ### 4.3 Workloads
 
-- **Synthetic jobs (daggen).** 20-step DAGs with the shape values of MRLCO's dataset.
+- **Synthetic jobs (daggen).** 20-task DAGs with the shape values of MRLCO's dataset.
 - **Real job shapes (Alibaba).** Call graphs of the 2021 microservice trace, repaired with CASPER. Only requests CASPER
-  repairs completely, with 10 to 50 steps, are used. `rpc` and `http` calls become steps. Cache, database and
-  user-defined calls are folded into the step that made them. Message-queue calls are left out, as nobody waits for
-  them. A service that calls others becomes a start step and a finish step that always share a site. A service that
-  calls nothing is one step. So steps = 2 × (services that call others) + (services that call nothing).
+  repairs completely, with 10 to 50 tasks, are used. `rpc` and `http` calls become tasks. Cache, database and
+  user-defined calls are folded into the task that made them. Message-queue calls are left out, as nobody waits for
+  them. A service that calls others becomes a start task and a finish task that always share a site. A service that
+  calls nothing is one task. So tasks = 2 × (services that call others) + (services that call nothing).
 - **Job types.** Every job is scaled to three communication-to-computation ratios (section 5.4).
 
 ### 4.4 Time scale
 
-Jobs finish in about a second while grid carbon changes hourly, so methods decide where steps run, never when.
+Jobs finish in about a second while grid carbon changes hourly, so methods decide where tasks run, never when.
 
-### 4.5 Where steps may run
+### 4.5 Where tasks may run
 
-Every step can run on every site, as with serverless functions deployed in several regions. For applications with
+Every task can run on every site, as with serverless functions deployed in several regions. For applications with
 services tied to one place, the savings are an upper bound.
 
 ## 5. Models
@@ -50,19 +50,19 @@ model.
 
 ### 5.1 Time model
 
-A job is a DAG. Step *v* needs *w_v* operations, and arrow (*u*, *v*) carries *D_uv* bytes. Plan *x* puts step *v* on
+A job is a DAG. Task *v* needs *w_v* operations, and arrow (*u*, *v*) carries *D_uv* bytes. Plan *x* puts task *v* on
 site *x(v)*, whose cores each run *f* operations per second.
 
 | Quantity | Rule |
 |---|---|
 | Transfer time | *c_uv* = 0 on one site, otherwise RTT ÷ 2 + *D_uv* ÷ bandwidth of the link. Links are not shared (standard HEFT) |
 | Round trip | 5 ms within a city, otherwise the measured Google Cloud round trip between the two regions, averaged over both directions. An edge site uses the region of its own grid zone |
-| Ready time | *r_v* = max over parents *u* of (*F_u* + *c_uv*). First steps wait for the job's input from the phone |
-| Start time | *S_v* = the earliest moment from *r_v* on at which a core of the site is idle for the whole step. A step may fill an idle gap (HEFT's insertion rule). Steps are processed in HEFT's priority order in every plan |
+| Ready time | *r_v* = max over parents *u* of (*F_u* + *c_uv*). First tasks wait for the job's input from the phone |
+| Start time | *S_v* = the earliest moment from *r_v* on at which a core of the site is idle for the whole task. A task may fill an idle gap (HEFT's insertion rule). Tasks are processed in HEFT's priority order in every plan |
 | Finish time | *F_v* = *S_v* + *w_v* ÷ *f*, on one core |
 | Makespan | *M(x)* = the time the last result is back on the phone |
 | Latency allowance | A plan is valid if *M(x)* ≤ α × *M*(HEFT's plan), with α = 1.25 fixed before any result was seen |
-| Paired steps | The start and finish steps of an Alibaba service always share a site and move together |
+| Paired tasks | The start and finish tasks of an Alibaba service always share a site and move together |
 
 ### 5.2 Carbon model
 
@@ -104,21 +104,21 @@ Values are set in `src/carbon_offloading/parameters.py` and `src/carbon_offloadi
 | Median job | 1 s under HEFT | Nielsen's response-time limit for keeping the flow of thought |
 | daggen settings | fat 0.4 to 0.8, density 0.4 to 0.9, regular 0.5, jump 1, sizes 2048 to 11264, mixed cost models | MRLCO's dataset for the shape, daggen's defaults for the rest |
 | CP-SAT | OR-Tools 9.15, 8 threads in repeatable mode, 10-minute cap per job | Measured on design-time jobs. Every reported case was proven optimal |
-| GiPH | Embedding size 10, hidden size 16, discount 0.97, 2 moves per step, learning rate 0.003, entropy weight 0.01 | GiPH's defaults. Learning rate chosen on validation data. Entropy weight from A3C |
+| GiPH | Embedding size 10, hidden size 16, discount 0.97, 2 moves per task, learning rate 0.003, entropy weight 0.01 | GiPH's defaults. Learning rate chosen on validation data. Entropy weight from A3C |
 
 ### 5.4 Workload and evaluation formulas
 
 | Entry | Rule |
 |---|---|
-| daggen sizes | Data size *n* = ⌊U(2048, 11264) ÷ 1024⌋ × 1024. Work = *a·n²*, 2*a·n²*·log₂*n* or *n³*, with *a* = U(64, 512). An arrow carries its parent's *n*² × 8 bytes. First steps receive and last steps return *n*² × 8 bytes |
-| Alibaba sizes | The trace records no sizes, so each service draws one size by daggen's rules. A calling service splits its work equally over its two steps |
-| Communication-to-computation ratio (CCR) | Average sending time of the arrows at 15 Mbps ÷ average computing time of the steps on a server core. All data of a job is multiplied by one factor to reach the type's ratio |
+| daggen sizes | Data size *n* = ⌊U(2048, 11264) ÷ 1024⌋ × 1024. Work = *a·n²*, 2*a·n²*·log₂*n* or *n³*, with *a* = U(64, 512). An arrow carries its parent's *n*² × 8 bytes. First tasks receive and last tasks return *n*² × 8 bytes |
+| Alibaba sizes | The trace records no sizes, so each service draws one size by daggen's rules. A calling service splits its work equally over its two tasks |
+| Communication-to-computation ratio (CCR) | Average sending time of the arrows at 15 Mbps ÷ average computing time of the tasks on a server core. All data of a job is multiplied by one factor to reach the type's ratio |
 | Job-size multiplier | One factor, 1.0092 × 10⁻³, multiplies the work and data of every job. It gives HEFT a median makespan of 1 s over 900 design-time jobs |
 | HEFT priority | rank(*v*) = mean run time + max over children *c* of (mean transfer time + rank(*c*)). Means are over the setup's sites, phone included |
-| Slack | Latest start − earliest start in the current plan. The latest start comes from a backward pass from the plan's makespan. A step with zero slack is critical |
+| Slack | Latest start − earliest start in the current plan. The latest start comes from a backward pass from the plan's makespan. A task with zero slack is critical |
 | Saving | 1 − *C*(plan) ÷ *C*(HEFT's plan), for the same job and hour. Medians over all cases, differences in points |
-| Saving split by step | Each step gets the change in its own carbon plus a Shapley share of the change on each of its arrows. The shares add up to the saving |
-| Break-even network energy | For a step moved alone from the London edge site *h* to site *d*: *e*\* = max over *d* of [*E(h)·I_h* − *E(d)·I_d*] ÷ [GB on its arrows × ½(*I_h* + *I_d*)] |
+| Saving split by task | Each task gets the change in its own carbon plus a Shapley share of the change on each of its arrows. The shares add up to the saving |
+| Break-even network energy | For a task moved alone from the London edge site *h* to site *d*: *e*\* = max over *d* of [*E(h)·I_h* − *E(d)·I_d*] ÷ [GB on its arrows × ½(*I_h* + *I_d*)] |
 | Carbon gap | 1 − min over the setup's servers of PUE × *I* ÷ (London edge PUE × *I_GB*) |
 | Share of the optimum | A method's mean saving ÷ the optimum's mean saving, on the same small jobs |
 | GiPH's reward | 100 × (carbon before the move − carbon after it) ÷ *C*(HEFT's plan). The carbon-blind twin uses makespans |
@@ -130,21 +130,21 @@ All methods share one interface (`methods/interface.py`) and act only through th
 
 | Method | Name in the results | What it does | Follows |
 |---|---|---|---|
-| HEFT | `heft` | Highest rank first, each step where it finishes earliest | Topcuoglu, Hariri and Wu, IEEE TPDS 2002 |
+| HEFT | `heft` | Highest rank first, each task where it finishes earliest | Topcuoglu, Hariri and Wu, IEEE TPDS 2002 |
 | Slack-greedy from the whole-job plan | `slack-greedy-whole-job` | Whole job on the cleanest site that meets the allowance, then the greedy pass below | CaWoSched's greedy pass, applied to the whole-job plan |
-| Slack-greedy from HEFT's plan | `slack-greedy` | Visits each step once, least slack first, and moves it to the site with the lowest job carbon if the allowance holds and carbon strictly falls | CaWoSched, Schweisgut et al., ICPP 2025, choosing sites instead of start times |
-| Whole job, greenest site | `whole-job` | All steps on the lowest-carbon site that meets the allowance, or HEFT's plan if none does | Baseline |
+| Slack-greedy from HEFT's plan | `slack-greedy` | Visits each task once, least slack first, and moves it to the site with the lowest job carbon if the allowance holds and carbon strictly falls | CaWoSched, Schweisgut et al., ICPP 2025, choosing sites instead of start times |
+| Whole job, greenest site | `whole-job` | All tasks on the lowest-carbon site that meets the allowance, or HEFT's plan if none does | Baseline |
 | Carbon-greedy | `carbon-greedy` | Slack-greedy from HEFT's plan without the allowance | Baseline |
 | Fixed baselines | `all-local`, `all-nearest-edge`, `all-nearest-cloud`, `random` | As named, without the allowance | Baselines |
-| Exact optimum | `exact-optimum` | The proven lowest-carbon plan for jobs of 10 and 15 steps | CP-SAT, Google OR-Tools |
+| Exact optimum | `exact-optimum` | The proven lowest-carbon plan for jobs of 10 and 15 tasks | CP-SAT, Google OR-Tools |
 | GiPH-carbon | `giph-seed<k>` | A graph neural network trained by reinforcement learning improves a plan one move at a time | Hu et al., MLSys 2023, official code used unmodified |
 | Carbon-blind twin | `giph-carbon-blind-seed<k>` | The same with a makespan reward | Control |
 | Original GiPH update | `giph-original-seed<k>` | GiPH-carbon without changes 9 and 10 below | Control |
 
 ### 6.1 GiPH's official code
 
-`uidmice/placement-rl` at commit `427cace` (MIT). A run makes 2 moves per step, each drawn from the policy's
-probabilities. A move can't leave a step in place or repeat the step moved last. The result is the best plan seen.
+`uidmice/placement-rl` at commit `427cace` (MIT). A run makes 2 moves per task, each drawn from the policy's
+probabilities. A move can't leave a task in place or repeat the task moved last. The result is the best plan seen.
 
 ### 6.2 Changes to GiPH
 
@@ -156,7 +156,7 @@ GiPH's files stay unmodified. The changes are in `src/carbon_offloading/methods/
    in the job's carbon for every option.
 4. **Training:** one model for all conditions, up to 20,000 runs, a check on 600 validation cases every 1,000 runs. The
    check with the highest mean gain is kept, and training stops after 5 checks without a new best.
-5. **Paired steps:** the two steps of a service move together.
+5. **Paired tasks:** the two tasks of a service move together.
 6. **Starting plan:** every run starts from the whole-job plan, which counts as a plan seen.
 7. **Test runs:** two runs per job, the better plan kept, as in GiPH's own testing.
 8. **Numerical safety:** PyTorch's anomaly detection is off, and training ends cleanly at the first invalid number.
@@ -172,7 +172,7 @@ runs and its validation gain falls back. Each training keeps its best check.
 testing: 2,712 test hours. Every test hour gets one new daggen job and one Alibaba request, each in three job types:
 8,136 cases per workload. The Alibaba test jobs are the latest 2,712 usable requests, and earlier ones are held back
 for training. 913 test jobs have a call-graph shape that no held-back request has. The exact optimum has its own set:
-300 test hours with one 10-step and one 15-step job in three types, 1,800 cases. All comparisons are paired.
+300 test hours with one 10-task and one 15-task job in three types, 1,800 cases. All comparisons are paired.
 
 | Experiment | What changes from E2 | Config |
 |---|---|---|
@@ -183,6 +183,6 @@ for training. 913 test jobs have a call-graph shape that no held-back request ha
 | E6a, clean zones | Without France. Without France, Finland and Switzerland | `e6a-*.json` |
 | E6b, unseen setups | A random setup for every test hour | `e6b.json` |
 | E8, allowance | α = 1.0, 1.1, 1.5 and 2.0 | `e8-*.json` |
-| E9, scale | 2 to 10 edge sites and as many cloud regions. 10 to 50 steps | `e9-*.json` |
+| E9, scale | 2 to 10 edge sites and as many cloud regions. 10 to 50 tasks | `e9-*.json` |
 
 GiPH is tested in E2 and E6b, because planning takes it seconds per job.

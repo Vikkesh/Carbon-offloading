@@ -3,8 +3,8 @@
 Code, results and trained models for the paper *Carbon-Aware Placement of Interactive Job Tasks Across Edge Devices
 and Cloud*.
 
-An interactive request, such as opening a product page, is a job of 10 to 50 dependent steps. This project asks how
-much operational carbon is saved by choosing a site for every step, across a phone, five edge sites and five cloud
+An interactive request, such as opening a product page, is a job of 10 to 50 dependent tasks. This project asks how
+much operational carbon is saved by choosing a site for every task, across a phone, five edge sites and five cloud
 regions in Europe. Every plan has to finish within 1.25 times the makespan of HEFT, the standard fast schedule, and the
 energy of moving data is counted.
 
@@ -20,10 +20,10 @@ Median carbon saving against HEFT on 2,712 unseen test hours (8,136 cases per wo
 | Slack-greedy from HEFT's plan | 37.1% | 36.8% | 100% / 100% |
 
 The paper calls slack-greedy from the whole-job plan **WholeSlack** (`slack-greedy-whole-job` in the code and results),
-and slack-greedy from HEFT's plan **HEFT-Slack** (`slack-greedy`).
+and slack-greedy from HEFT's plan **HEFT-Slack** (`slack-greedy`). The code calls a task a step.
 
-On small jobs, slack-greedy from the whole-job plan reaches 89.5% (10 steps) and 88.6% (15 steps) of the saving of a
-proven optimum. It plans a 20-step job in a median of 34 ms.
+On small jobs, slack-greedy from the whole-job plan reaches 89.5% (10 tasks) and 88.6% (15 tasks) of the saving of a
+proven optimum. It plans a 20-task job in a median of 34 ms.
 
 ## Reproduce the headline in minutes
 
@@ -151,7 +151,7 @@ What gets downloaded (licences and checksums are recorded in `data/raw/provenanc
 .venv/bin/python scripts/run_e0.py   # both checks, under a second; writes results/e0/results.json
 ```
 
-Check A: how often moving one step to a greener site beats the carbon of moving its data. Check B: how
+Check A: how often moving one task to a greener site beats the carbon of moving its data. Check B: how
 often the cleanest site changes.
 
 ## Step 3: the environment
@@ -269,12 +269,12 @@ the exact optimum alone on its small-job set, so they never need re-running when
 `gap_summary.csv`. For E9, `scripts/summarise_sizes.py --results results/e2` writes E2's Alibaba results per size
 band (`alibaba_by_size.csv`). For C3, `scripts/summarise_optimum.py --results results/<name> --optimum
 results/<name>-optimum` writes each method's share of the optimum (`share_of_optimum.csv`). For C2,
-`scripts/break_even.py` writes the break-even network energy of each job type's steps on E2's daggen and Alibaba
+`scripts/break_even.py` writes the break-even network energy of each job type's tasks on E2's daggen and Alibaba
 test cases in the main setup (`results/break-even/summary.csv`, with its `run.json`). For C4,
 `scripts/optimum_plans.py --config configs/e2-optimum.json` stores the exact optimum's plans for its small-job set
 (`results/e2-optimum/plans/exact-optimum.jsonl`, about 80 minutes on two workers); run again after a stop, it
 carries on. Then `scripts/practical_rule.py --results results/e2-optimum` writes the share of the optimum's saving
-that the steps passing C4's rule carry (`practical_rule.csv`, with ρ*'s quartiles in `practical_rule.json`). Results
+that the tasks passing C4's rule carry (`practical_rule.csv`, with ρ*'s quartiles in `practical_rule.json`). Results
 go to `results/<name>/`:
 `cases.csv` (one row per case and method, with the seconds each method took to plan), `summary.csv` and
 `run.json` (config, parameters, software, code commit, and data and third-party code versions).
